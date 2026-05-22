@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+
+    <title>
+        Validation Data
+    </title>
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <table border="1"
+        width="100%"
+        cellspacing="0"
+        cellpadding="10">
+
+        <tr>
+
+            <td align="center">
+
+                <h2>
+
+                    ANALISIS SENTIMEN ULASAN
+                    PENGGUNA APLIKASI FLOQ
+
+                    <br>
+
+                    MENGGUNAKAN ALGORITMA
+
+                    <br>
+
+                    SUPPORT VECTOR MACHINE (SVM)
+
+                </h2>
+
+            </td>
+
+        </tr>
+
+    </table>
+
+    <!-- CONTENT -->
+
+    <table border="1"
+        width="100%"
+        height="600"
+        cellspacing="0"
+        cellpadding="10">
+
+        <tr>
+
+            <!-- SIDEBAR -->
+
+            <td width="18%"
+                valign="top">
+
+                <table border="1"
+                    width="100%"
+                    cellpadding="10"
+                    cellspacing="10">
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/"
+                                style="text-decoration: none;">
+
+                                <button class="menu">
+
+                                    Upload Dataset
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/preprocessing"
+                                style="text-decoration: none;">
+
+                                <button class="menu">
+
+                                    Preprocessing
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/training"
+                                style="text-decoration: none;">
+
+                                <button class="menu">
+
+                                    Training Data
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td align="center">
+
+                            <button class="menu active-menu">
+
+                                Validation Data
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td align="center">
+
+                            <button class="menu">
+
+                                Testing Data
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </td>
+
+            <!-- MAIN CONTENT -->
+
+            <td valign="top">
+
+                <h1>
+                    Validation Data
+                </h1>
+
+                <hr>
+
+                <!-- BUTTON VALIDATION -->
+
+                <form method="POST">
+
+                    <button
+                        type="submit"
+                        class="validation-button">
+
+                        ▶ Start Validation
+
+                    </button>
+
+                </form>
+
+                <br>
+
+                <!-- TITLE -->
+
+                <div class="validation-title">
+
+                    Parameter C Model Terbaik
+
+                </div>
+
+                <br>
+
+                <!-- TABLE -->
+
+                <table border="1"
+                    width="100%"
+                    cellspacing="0"
+                    cellpadding="12"
+                    class="validation-table">
+
+                    <!-- HEADER -->
+
+                    <tr align="center">
+
+                        <th width="25%">
+                            C = 0.1
+                        </th>
+
+                        <th width="25%">
+                            C = 1
+                        </th>
+
+                        <th width="25%">
+                            C = 10
+                        </th>
+
+                        <th width="25%">
+                            C = 100
+                        </th>
+
+                    </tr>
+
+                    <!-- HASIL -->
+
+                    <tr align="center">
+
+                        <td>
+
+                            <div class="metric-card">
+
+                                <h3>
+                                    Accuracy
+                                </h3>
+
+                                <p>
+
+                                    {{ hasil_validation.get(0.1, '-') }}%
+
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                        <td>
+
+                            <div class="metric-card">
+
+                                <h3>
+                                    Accuracy
+                                </h3>
+
+                                <p>
+
+                                    {{ hasil_validation.get(1, '-') }}%
+
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                        <td>
+
+                            <div class="metric-card">
+
+                                <h3>
+                                    Accuracy
+                                </h3>
+
+                                <p>
+
+                                    {{ hasil_validation.get(10, '-') }}%
+
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                        <td>
+
+                            <div class="metric-card">
+
+                                <h3>
+                                    Accuracy
+                                </h3>
+
+                                <p>
+
+                                    {{ hasil_validation.get(100, '-') }}%
+
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+                <br>
+
+                <!-- MODEL TERBAIK -->
+
+                {% if best_c %}
+
+                <div class="best-model-box">
+
+                    ✅ Model terbaik ditemukan pada
+                    <b>C = {{ best_c }}</b>
+
+                </div>
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+    </table>
+
+</body>
+
+</html>

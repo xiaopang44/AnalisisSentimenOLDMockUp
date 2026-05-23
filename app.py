@@ -1,9 +1,11 @@
 # app.py
 
 from flask import Flask, render_template, request, send_file
+
 import pandas as pd
 import joblib
 import os
+import matplotlib.pyplot as plt
 
 from preprocessing import *
 
@@ -11,22 +13,32 @@ from preprocessing import *
 # MACHINE LEARNING
 # =====================================================
 
+from sklearn.pipeline import Pipeline
+
 from sklearn.svm import SVC
+
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
+
+from sklearn.model_selection import (
+    train_test_split
+)
+
+from sklearn.preprocessing import LabelEncoder
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+from wordcloud import WordCloud
 
 # =====================================================
 # INISIALISASI
 # =====================================================
 
 app = Flask(__name__)
-
-# =====================================================
-# LOAD MODEL
-# =====================================================
-
-model = joblib.load('model_svm_70.pkl')
 
 # =====================================================
 # FOLDER UPLOAD
@@ -45,6 +57,9 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 csv_path_global = None
 nama_file_global = None
 hasil_preprocessing_global = None
+
+best_model_global = None
+best_c_global = None
 
 # =====================================================
 # HOME
@@ -128,7 +143,6 @@ def home():
 def preprocessing():
 
     global csv_path_global
-    global nama_file_global
     global hasil_preprocessing_global
 
     hasil_preprocessing = []
@@ -281,10 +295,6 @@ def preprocessing():
 
             hasil_preprocessing_global = hasil_csv
 
-            # =========================================
-            # TAMPILKAN DATA
-            # =========================================
-
             hasil_preprocessing = df.head(10).to_dict(
 
                 orient='records'
@@ -296,8 +306,6 @@ def preprocessing():
         'preprocessing.html',
 
         hasil=hasil_preprocessing,
-
-        nama_file=nama_file_global,
 
         proses=proses
 
@@ -349,21 +357,9 @@ def training():
 
     )
 
-    # =============================================
-    # CEK FILE PREPROCESSING
-    # =============================================
-
     if os.path.exists(path_preprocessing):
 
-        df = pd.read_csv(
-
-            path_preprocessing
-
-        )
-
-        # =========================================
-        # TAMPILKAN DATA
-        # =========================================
+        df = pd.read_csv(path_preprocessing)
 
         jumlah = 5
 
@@ -387,10 +383,6 @@ def training():
 
         if request.method == 'POST':
 
-            # =====================================
-            # NILAI C
-            # =====================================
-
             c_value = float(
 
                 request.form.get('c_value')
@@ -406,87 +398,94 @@ def training():
             y = df['Kategori']
 
             # =====================================
-            # CEK JUMLAH KELAS
+            # LABEL ENCODER
             # =====================================
 
-            jumlah_kelas = y.nunique()
+            le = LabelEncoder()
 
-            if jumlah_kelas < 2:
+            y = le.fit_transform(y)
 
-                hasil_training = '''
+            # =====================================
+            # SPLIT DATA
+            # =====================================
 
-Dataset harus memiliki
-minimal 2 label berbeda
+            X_train, x_temp, y_train, y_temp = train_test_split(
 
-'''
+                X,
+                y,
 
-            else:
+                test_size=0.2,
+                random_state=42,
+                stratify=y
 
-                # =================================
-                # TF-IDF
-                # =================================
+            )
 
-                tfidf = TfidfVectorizer()
+            X_val, X_test, y_val, y_test = train_test_split(
 
-                X_tfidf = tfidf.fit_transform(X)
+                x_temp,
+                y_temp,
 
-                # =================================
-                # SPLIT DATA
-                # =================================
+                test_size=0.5,
+                random_state=42,
+                stratify=y_temp
 
-                X_train, X_test, y_train, y_test = train_test_split(
+            )
 
-                    X_tfidf,
-                    y,
-                    test_size=0.3,
-                    random_state=42
+            # =====================================
+            # PIPELINE
+            # =====================================
 
-                )
+            pipeline_svm = Pipeline([
 
-                # =================================
-                # MODEL SVM
-                # =================================
+                ('tfidf', TfidfVectorizer(
 
-                model = SVC(
+                    norm='l2',
+                    sublinear_tf=True,
+                    ngram_range=(1,2),
+                    max_features=10000
+
+                )),
+
+                ('svm', SVC(
 
                     kernel='linear',
-                    C=c_value
+                    C=c_value,
+                    class_weight='balanced',
+                    random_state=42
 
-                )
+                ))
 
-                # =================================
-                # TRAINING
-                # =================================
+            ])
 
-                model.fit(
+            # =====================================
+            # TRAINING
+            # =====================================
 
-                    X_train,
-                    y_train
+            pipeline_svm.fit(
 
-                )
+                X_train,
+                y_train
 
-                # =================================
-                # SIMPAN MODEL
-                # =================================
+            )
 
-                joblib.dump(
+            # =====================================
+            # SAVE MODEL
+            # =====================================
 
-                    model,
-                    'model_svm_baru.pkl'
+            joblib.dump(
 
-                )
+                pipeline_svm,
+                'model_svm_baru.pkl'
 
-                # =================================
-                # HASIL
-                # =================================
+            )
 
-                hasil_training = f'''
+            hasil_training = f'''
 
 Training berhasil
 
 Nilai C : {c_value}
 
-Jumlah data training : {X_train.shape[0]}
+Jumlah Data Training : {X_train.shape[0]}
 
 Model berhasil disimpan
 menjadi model_svm_baru.pkl
@@ -511,11 +510,14 @@ menjadi model_svm_baru.pkl
 
 def validation():
 
+    global best_model_global
+    global best_c_global
+
     hasil_validation = {}
 
     best_c = None
 
-    best_accuracy = 0
+    best_f1 = 0
 
     path_preprocessing = os.path.join(
 
@@ -524,21 +526,9 @@ def validation():
 
     )
 
-    # =============================================
-    # CEK FILE PREPROCESSING
-    # =============================================
-
     if os.path.exists(path_preprocessing):
 
-        df = pd.read_csv(
-
-            path_preprocessing
-
-        )
-
-        # =========================================
-        # JIKA BUTTON VALIDATION DIKLIK
-        # =========================================
+        df = pd.read_csv(path_preprocessing)
 
         if request.method == 'POST':
 
@@ -551,29 +541,38 @@ def validation():
             y = df['Kategori']
 
             # =====================================
-            # TF-IDF
+            # LABEL ENCODER
             # =====================================
 
-            tfidf = TfidfVectorizer()
+            le = LabelEncoder()
 
-            X_tfidf = tfidf.fit_transform(X)
+            y = le.fit_transform(y)
 
             # =====================================
             # SPLIT DATA
             # =====================================
 
-            X_train, X_test, y_train, y_test = train_test_split(
+            X_train, x_temp, y_train, y_temp = train_test_split(
 
-                X_tfidf,
+                X,
                 y,
-                test_size=0.3,
-                random_state=42
+
+                test_size=0.2,
+                random_state=42,
+                stratify=y
 
             )
 
-            # =====================================
-            # LIST NILAI C
-            # =====================================
+            X_val, X_test, y_val, y_test = train_test_split(
+
+                x_temp,
+                y_temp,
+
+                test_size=0.5,
+                random_state=42,
+                stratify=y_temp
+
+            )
 
             daftar_c = [0.1, 1, 10, 100]
 
@@ -583,50 +582,81 @@ def validation():
 
             for c in daftar_c:
 
-                model = SVC(
+                pipeline_svm = Pipeline([
 
-                    kernel='linear',
-                    C=c
+                    ('tfidf', TfidfVectorizer(
 
-                )
+                        norm='l2',
+                        sublinear_tf=True,
+                        ngram_range=(1,2),
+                        max_features=10000
 
-                # training
-                model.fit(
+                    )),
+
+                    ('svm', SVC(
+
+                        kernel='linear',
+                        C=c,
+                        class_weight='balanced',
+                        random_state=42
+
+                    ))
+
+                ])
+
+                # =================================
+                # TRAINING
+                # =================================
+
+                pipeline_svm.fit(
 
                     X_train,
                     y_train
 
                 )
 
-                # prediksi
-                y_pred = model.predict(
+                # =================================
+                # PREDIKSI VALIDASI
+                # =================================
 
-                    X_test
+                y_pred = pipeline_svm.predict(
 
-                )
-
-                # accuracy
-                acc = accuracy_score(
-
-                    y_test,
-                    y_pred
+                    X_val
 
                 )
 
-                # simpan accuracy
+                # =================================
+                # F1 SCORE
+                # =================================
+
+                f1 = f1_score(
+
+                    y_val,
+                    y_pred,
+                    average='macro'
+
+                )
+
                 hasil_validation[c] = round(
 
-                    acc * 100,
+                    f1 * 100,
                     2
 
                 )
 
-                # model terbaik
-                if acc > best_accuracy:
+                # =================================
+                # MODEL TERBAIK
+                # =================================
 
-                    best_accuracy = acc
+                if f1 > best_f1:
+
+                    best_f1 = f1
 
                     best_c = c
+
+                    best_model_global = pipeline_svm
+
+                    best_c_global = c
 
     return render_template(
 
@@ -634,11 +664,180 @@ def validation():
 
         hasil_validation=hasil_validation,
 
-        best_c=best_c
+        best_c=best_c,
+        best_f1=round(best_f1 * 100, 2)
 
     )
+
+
 # =====================================================
-# RUN FLASK
+# TESTING
+# =====================================================
+
+@app.route('/testing', methods=['GET', 'POST'])
+
+def testing():
+
+    hasil_testing = None
+
+    confusion = None
+
+    if request.method == 'POST':
+
+        path_preprocessing = os.path.join(
+
+            app.config['UPLOAD_FOLDER'],
+            'hasil_preprocessing.csv'
+
+        )
+
+        if os.path.exists(path_preprocessing):
+
+            df = pd.read_csv(path_preprocessing)
+
+            # =====================================
+            # FITUR DAN LABEL
+            # =====================================
+
+            X = df['Stemming']
+
+            y = df['Kategori']
+
+            # =====================================
+            # LABEL ENCODER
+            # =====================================
+
+            le = LabelEncoder()
+
+            y = le.fit_transform(y)
+
+            # =====================================
+            # SPLIT DATA
+            # =====================================
+
+            X_train, x_temp, y_train, y_temp = train_test_split(
+
+                X,
+                y,
+
+                test_size=0.2,
+                random_state=42,
+                stratify=y
+
+            )
+
+            X_val, X_test, y_val, y_test = train_test_split(
+
+                x_temp,
+                y_temp,
+
+                test_size=0.5,
+                random_state=42,
+                stratify=y_temp
+
+            )
+
+            # =====================================
+            # PREDIKSI TESTING
+            # =====================================
+
+            y_pred = best_model_global.predict(
+
+                X_test
+
+            )
+
+            # =====================================
+            # METRIK
+            # =====================================
+
+            accuracy = accuracy_score(
+
+                y_test,
+                y_pred
+
+            )
+
+            precision = precision_score(
+
+                y_test,
+                y_pred,
+                average='macro'
+
+            )
+
+            recall = recall_score(
+
+                y_test,
+                y_pred,
+                average='macro'
+
+            )
+
+            f1 = f1_score(
+
+                y_test,
+                y_pred,
+                average='macro'
+
+            )
+
+            confusion = confusion_matrix(
+
+                y_test,
+                y_pred,
+                labels=[0,1]
+                
+
+            )
+            # =====================================
+            # WORDCLOUD
+            # =====================================
+
+            all_text = ' '.join(df['Stemming'])
+
+            wordcloud = WordCloud(
+
+                width=800,
+                height=400,
+                background_color='white'
+
+            ).generate(all_text)
+
+            wordcloud_path = os.path.join(
+
+                'static',
+                'wordcloud.png'
+
+            )
+
+            wordcloud.to_file(wordcloud_path)
+
+            
+            hasil_testing = {
+
+                'accuracy': round(accuracy * 100, 2),
+                'precision': round(precision * 100, 2),
+                'recall': round(recall * 100, 2),
+                'f1': round(f1 * 100, 2)
+
+            }
+
+    return render_template(
+
+        'testing.html',
+
+        hasil_testing=hasil_testing,
+
+        confusion=confusion,
+
+        best_c=best_c_global,
+        wordcloud_image='wordcloud.png'
+
+    )
+
+# =====================================================
+# RUN
 # =====================================================
 
 if __name__ == '__main__':

@@ -613,6 +613,144 @@ VALIDATION
 
 }
 
+/* =========================================
+TESTING PAGE
+========================================= */
+
+.testing-button {
+
+    padding: 14px 28px;
+
+    background: #2c7da0;
+
+    color: white;
+
+    border: none;
+
+    border-radius: 10px;
+
+    font-size: 18px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: 0.3s;
+
+}
+
+.testing-button:hover {
+
+    background: #1f5068;
+
+    transform: translateY(-2px);
+
+}
+
+.testing-card {
+
+    background: #ffffff;
+
+    border: 1px solid #dce6ee;
+
+    border-radius: 12px;
+
+    padding: 25px;
+
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+
+}
+
+.testing-title {
+
+    font-size: 22px;
+
+    font-weight: bold;
+
+    color: #1f5068;
+
+    margin-bottom: 20px;
+
+}
+
+.metric-grid {
+
+    display: grid;
+
+    grid-template-columns: repeat(4, 1fr);
+
+    gap: 20px;
+
+}
+
+.metric-item {
+
+    background: #f4f8fc;
+
+    border-radius: 10px;
+
+    padding: 20px;
+
+    text-align: center;
+
+    border: 1px solid #d4e4ef;
+
+}
+
+.metric-item h3 {
+
+    color: #2c7da0;
+
+    margin-bottom: 10px;
+
+}
+
+.metric-item p {
+
+    font-size: 28px;
+
+    font-weight: bold;
+
+    color: #1f5068;
+
+}
+
+.testing-placeholder {
+
+    height: 250px;
+
+    background: #f4f6f9;
+
+    border: 2px dashed #c2d7e5;
+
+    border-radius: 10px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    color: #7a8b99;
+
+    font-size: 18px;
+
+    font-weight: bold;
+
+}
+
+/* RESPONSIVE */
+
+@media screen and (max-width: 768px) {
+
+    .metric-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+}
+
 /* =========================================================
 RESPONSIVE
 ========================================================= */

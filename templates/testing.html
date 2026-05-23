@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+
+    <title>
+        Testing Data
+    </title>
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <table border="1"
+        width="100%"
+        cellspacing="0"
+        cellpadding="10">
+
+        <tr>
+
+            <td align="center">
+
+                <h2>
+
+                    ANALISIS SENTIMEN ULASAN
+                    PENGGUNA APLIKASI FLOQ
+
+                    <br>
+
+                    MENGGUNAKAN ALGORITMA
+
+                    <br>
+
+                    SUPPORT VECTOR MACHINE (SVM)
+
+                </h2>
+
+            </td>
+
+        </tr>
+
+    </table>
+
+    <!-- CONTENT -->
+
+    <table border="1"
+        width="100%"
+        height="600"
+        cellspacing="0"
+        cellpadding="10">
+
+        <tr>
+
+            <!-- SIDEBAR -->
+
+            <td width="18%"
+                valign="top">
+
+                <table border="1"
+                    width="100%"
+                    cellpadding="10"
+                    cellspacing="10">
+
+                    <!-- Upload Dataset -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/"
+                                style="text-decoration: none;">
+
+                                <button class="menu">
+
+                                    Upload Dataset
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Preprocessing -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/preprocessing"
+                                style="text-decoration: none;">
+
+                                <button class="menu">
+
+                                    Preprocessing
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Training -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/training"
+                                style="text-decoration: none;">
+
+                                <button class="menu">
+
+                                    Training Data
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Validation -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/validation"
+                                style="text-decoration: none;">
+
+                                <button class="menu">
+
+                                    Validation Data
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Testing -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <button class="menu active-menu">
+
+                                Testing Data
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </td>
+
+            <!-- MAIN CONTENT -->
+
+            <td valign="top">
+
+                <h1>
+                    Testing Data
+                </h1>
+
+                <hr>
+
+                <!-- BUTTON -->
+
+                <form method="POST">
+
+                    <button
+                        type="submit"
+                        class="testing-button">
+
+                        ▶ Start Testing
+
+                    </button>
+
+                </form>
+
+                <br>
+
+                <!-- MODEL TERBAIK -->
+
+                {% if best_c %}
+
+                <div class="best-model-box">
+
+                    ✅ Model terbaik menggunakan
+                    <b>C = {{ best_c }}</b>
+
+                </div>
+
+                <br>
+
+                {% endif %}
+
+                <!-- METRIK -->
+
+                <div class="testing-card">
+
+                    <div class="testing-title">
+
+                        📊 Metrik Evaluasi
+
+                    </div>
+
+                    <div class="metric-grid">
+
+                        <!-- ACCURACY -->
+
+                        <div class="metric-item">
+
+                            <h3>
+                                Accuracy
+                            </h3>
+
+                            <p>
+
+                                {% if hasil_testing %}
+
+                                {{ hasil_testing.accuracy }}%
+
+                                {% else %}
+
+                                -
+
+                                {% endif %}
+
+                            </p>
+
+                        </div>
+
+                        <!-- PRECISION -->
+
+                        <div class="metric-item">
+
+                            <h3>
+                                Precision
+                            </h3>
+
+                            <p>
+
+                                {% if hasil_testing %}
+
+                                {{ hasil_testing.precision }}%
+
+                                {% else %}
+
+                                -
+
+                                {% endif %}
+
+                            </p>
+
+                        </div>
+
+                        <!-- RECALL -->
+
+                        <div class="metric-item">
+
+                            <h3>
+                                Recall
+                            </h3>
+
+                            <p>
+
+                                {% if hasil_testing %}
+
+                                {{ hasil_testing.recall }}%
+
+                                {% else %}
+
+                                -
+
+                                {% endif %}
+
+                            </p>
+
+                        </div>
+
+                        <!-- F1 SCORE -->
+
+                        <div class="metric-item">
+
+                            <h3>
+                                F1-Score
+                            </h3>
+
+                            <p>
+
+                                {% if hasil_testing %}
+
+                                {{ hasil_testing.f1 }}%
+
+                                {% else %}
+
+                                -
+
+                                {% endif %}
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <br>
+
+                <!-- CONFUSION MATRIX -->
+
+                <div class="testing-card">
+
+                    <div class="testing-title">
+
+                        📈 Confusion Matrix
+
+                    </div>
+
+                    {% if confusion is not none %}
+                    <table border="1"
+                        width="50%"
+                        cellspacing="0"
+                        cellpadding="15"
+                        class="confusion-table">
+
+                        <tr align="center">
+
+                            <th></th>
+
+                            <th>
+                                Pred Positif
+                            </th>
+
+                            <th>
+                                Pred Negatif
+                            </th>
+
+                        </tr>
+
+                        <tr align="center">
+
+                            <th>
+                                Aktual Positif
+                            </th>
+
+                            <td>
+
+                                {{ confusion[1][1] }}
+
+                            </td>
+
+                            <td>
+
+                                {{ confusion[1][0] }}
+
+                            </td>
+
+                        </tr>
+
+                        <tr align="center">
+
+                            <th>
+                                Aktual Negatif
+                            </th>
+
+                            <td>
+
+                                {{ confusion[0][1] }}
+
+                            </td>
+
+                            <td>
+
+                                {{ confusion[0][0] }}
+
+                            </td>
+
+                        </tr>
+
+                    </table>
+
+                    {% else %}
+
+                    <div class="testing-placeholder">
+
+                        Confusion Matrix
+                        akan tampil di sini
+
+                    </div>
+
+                    {% endif %}
+
+                </div>
+
+                <br>
+
+                <!-- WORDCLOUD -->
+
+                <!-- WORDCLOUD -->
+
+<div class="testing-card">
+
+    <div class="testing-title">
+
+        ☁ WordCloud
+
+    </div>
+
+    {% if wordcloud_image %}
+
+    <div align="center">
+
+        <img src="{{ url_for('static', filename=wordcloud_image) }}"
+            width="80%">
+
+    </div>
+
+    {% else %}
+
+    <div class="testing-placeholder">
+
+        WordCloud akan tampil di sini
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+            </td>
+
+        </tr>
+
+    </table>
+
+</body>
+
+</html>

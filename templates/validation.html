@@ -5,11 +5,9 @@
 
     <meta charset="UTF-8">
 
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet"
-        href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
     <title>
         Validation Data
@@ -21,10 +19,7 @@
 
     <!-- HEADER -->
 
-    <table border="1"
-        width="100%"
-        cellspacing="0"
-        cellpadding="10">
+    <table border="1" width="100%" cellspacing="0" cellpadding="10">
 
         <tr>
 
@@ -53,30 +48,21 @@
 
     <!-- CONTENT -->
 
-    <table border="1"
-        width="100%"
-        height="600"
-        cellspacing="0"
-        cellpadding="10">
+    <table border="1" width="100%" height="600" cellspacing="0" cellpadding="10">
 
         <tr>
 
             <!-- SIDEBAR -->
 
-            <td width="18%"
-                valign="top">
+            <td width="18%" valign="top">
 
-                <table border="1"
-                    width="100%"
-                    cellpadding="10"
-                    cellspacing="10">
+                <table border="1" width="100%" cellpadding="10" cellspacing="10">
 
                     <tr>
 
                         <td align="center">
 
-                            <a href="/"
-                                style="text-decoration: none;">
+                            <a href="/" style="text-decoration: none;">
 
                                 <button class="menu">
 
@@ -94,8 +80,7 @@
 
                         <td align="center">
 
-                            <a href="/preprocessing"
-                                style="text-decoration: none;">
+                            <a href="/preprocessing" style="text-decoration: none;">
 
                                 <button class="menu">
 
@@ -113,8 +98,7 @@
 
                         <td align="center">
 
-                            <a href="/training"
-                                style="text-decoration: none;">
+                            <a href="/training" style="text-decoration: none;">
 
                                 <button class="menu">
 
@@ -146,11 +130,14 @@
 
                         <td align="center">
 
+                            <a href="/testing">
+                                
                             <button class="menu">
 
                                 Testing Data
 
                             </button>
+                            </a>
 
                         </td>
 
@@ -174,9 +161,7 @@
 
                 <form method="POST">
 
-                    <button
-                        type="submit"
-                        class="validation-button">
+                    <button type="submit" class="validation-button">
 
                         ▶ Start Validation
 
@@ -198,11 +183,7 @@
 
                 <!-- TABLE -->
 
-                <table border="1"
-                    width="100%"
-                    cellspacing="0"
-                    cellpadding="12"
-                    class="validation-table">
+                <table border="1" width="100%" cellspacing="0" cellpadding="12" class="validation-table">
 
                     <!-- HEADER -->
 
@@ -316,6 +297,11 @@
 
                     ✅ Model terbaik ditemukan pada
                     <b>C = {{ best_c }}</b>
+
+                    <br><br>
+
+                    🎯 Nilai F1-Score :
+                    <b>{{ best_f1 }}%</b>
 
                 </div>
 

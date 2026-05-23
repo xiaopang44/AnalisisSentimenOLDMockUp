@@ -479,8 +479,8 @@ def training():
 
             y = le.fit_transform(y)
 
-            # =====================================
-            # SPLIT DATA
+                        # =====================================
+            # SPLIT DATA 70 : 15 : 15
             # =====================================
 
             X_train, x_temp, y_train, y_temp = train_test_split(
@@ -488,7 +488,7 @@ def training():
                 X,
                 y,
 
-                test_size=0.2,
+                test_size=0.3,
                 random_state=42,
                 stratify=y
 
@@ -503,7 +503,7 @@ def training():
                 random_state=42,
                 stratify=y_temp
 
-            )
+)
 
             # =====================================
             # PIPELINE
@@ -646,8 +646,8 @@ def validation():
 
             y = le.fit_transform(y)
 
-            # =====================================
-            # SPLIT DATA
+                        # =====================================
+            # SPLIT DATA 70 : 15 : 15
             # =====================================
 
             X_train, x_temp, y_train, y_temp = train_test_split(
@@ -655,7 +655,7 @@ def validation():
                 X,
                 y,
 
-                test_size=0.2,
+                test_size=0.3,
                 random_state=42,
                 stratify=y
 
@@ -832,8 +832,8 @@ def testing():
 
             y = le.fit_transform(y)
 
-            # =====================================
-            # SPLIT DATA
+                        # =====================================
+            # SPLIT DATA 70 : 15 : 15
             # =====================================
 
             X_train, x_temp, y_train, y_temp = train_test_split(
@@ -841,7 +841,7 @@ def testing():
                 X,
                 y,
 
-                test_size=0.2,
+                test_size=0.3,
                 random_state=42,
                 stratify=y
 

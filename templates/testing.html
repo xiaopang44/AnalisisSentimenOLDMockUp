@@ -434,8 +434,8 @@
 
     <div align="center">
 
-        <img src="{{ url_for('static', filename=wordcloud_image) }}"
-            width="80%">
+        <img src="{{ url_for('static', filename=wordcloud_image) }}?{{ range(1,9999) | random }}"
+     width="80%">
 
     </div>
 

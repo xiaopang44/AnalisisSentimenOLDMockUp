@@ -96,12 +96,12 @@
 
                         <td align="center">
                             <a href="/training">
-                                
-                            <button class="menu">
 
-                                Training Data
+                                <button class="menu">
 
-                            </button>
+                                    Training Data
+
+                                </button>
                             </a>
 
                         </td>
@@ -114,11 +114,11 @@
 
                         <td align="center">
                             <a href="/validation">
-                                 <button class="menu">
+                                <button class="menu">
 
-                                Validation Data
+                                    Validation Data
 
-                            </button>
+                                </button>
                             </a>
 
 
@@ -132,12 +132,12 @@
 
                         <td align="center">
                             <a href="/testing">
-                                
-                            <button class="menu">
 
-                                Testing Data
+                                <button class="menu">
 
-                            </button>
+                                    Testing Data
+
+                                </button>
                             </a>
 
                         </td>
@@ -202,23 +202,23 @@
 
                     <select name="jumlah">
 
-                        <option value="5">
+                        <option value="5" {% if jumlah_pilih==5 %}selected{% endif %}>
                             5
                         </option>
 
-                        <option value="10">
+                        <option value="10" {% if jumlah_pilih==10 %}selected{% endif %}>
                             10
                         </option>
 
-                        <option value="20">
+                        <option value="20" {% if jumlah_pilih==20 %}selected{% endif %}>
                             20
                         </option>
 
-                        <option value="40">
+                        <option value="40" {% if jumlah_pilih==40 %}selected{% endif %}>
                             40
                         </option>
 
-                        <option value="100">
+                        <option value="100" {% if jumlah_pilih==100 %}selected{% endif %}>
                             100
                         </option>
 

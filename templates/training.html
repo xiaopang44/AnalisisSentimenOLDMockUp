@@ -120,14 +120,14 @@
 
                         <td align="center">
                             <a href="/validation">
-                                 <button class="menu">
+                                <button class="menu">
 
-                                Validation Data
+                                    Validation Data
 
-                            </button>
+                                </button>
                             </a>
 
-                           
+
 
                         </td>
 
@@ -140,12 +140,12 @@
                         <td align="center">
 
                             <a href="/testing">
-                                
-                            <button class="menu">
 
-                                Testing Data
+                                <button class="menu">
 
-                            </button>
+                                    Testing Data
+
+                                </button>
                             </a>
                         </td>
 
@@ -171,19 +171,19 @@
 
                     <div class="split-info">
 
-                    <b>
-                        Persentase Split Data :
-                    </b>
+                        <b>
+                            Persentase Split Data :
+                        </b>
 
-                    <span class="splitD">
-                        <b>70%</b>
-                    </span>
+                        <span class="splitD">
+                            <b>70%</b>
+                        </span>
 
-                </div>
+                    </div>
                     <!-- CONTROL BOX -->
 
                     <div class="training-box">
-                        
+
 
                         <div class="training-top">
 
@@ -197,24 +197,21 @@
 
                                 </label>
 
-                                <select
-                                    name="c_value"
-                                    class="training-select"
-                                >
+                                <select name="c_value" class="training-select">
 
-                                    <option value="0.1">
+                                    <option value="0.1" {% if c_training==0.1 %}selected{% endif %}>
                                         0.1
                                     </option>
 
-                                    <option value="1">
+                                    <option value="1" {% if c_training==1 %}selected{% endif %}>
                                         1
                                     </option>
 
-                                    <option value="10">
+                                    <option value="10" {% if c_training==10 %}selected{% endif %}>
                                         10
                                     </option>
 
-                                    <option value="100">
+                                    <option value="100" {% if c_training==100 %}selected{% endif %}>
                                         100
                                     </option>
 
@@ -224,10 +221,7 @@
 
                             <!-- BUTTON TRAINING -->
 
-                            <button
-                                type="submit"
-                                class="training-button"
-                            >
+                            <button type="submit" class="training-button">
 
                                 ▶ Start Training
 
@@ -247,28 +241,25 @@
 
                             </label>
 
-                            <select
-                                name="jumlah"
-                                class="training-select"
-                            >
+                            <select name="jumlah" class="training-select">
 
-                                <option value="5">
+                                <option value="5" {% if jumlah_training==5 %}selected{% endif %}>
                                     5
                                 </option>
 
-                                <option value="10">
+                                <option value="10" {% if jumlah_training==10 %}selected{% endif %}>
                                     10
                                 </option>
 
-                                <option value="20">
+                                <option value="20" {% if jumlah_training==20 %}selected{% endif %}>
                                     20
                                 </option>
 
-                                <option value="40">
+                                <option value="40" {% if jumlah_training==40 %}selected{% endif %}>
                                     40
                                 </option>
 
-                                <option value="100">
+                                <option value="100" {% if jumlah_training==100 %}selected{% endif %}>
                                     100
                                 </option>
 
@@ -284,26 +275,66 @@
 
                 <!-- HASIL TRAINING -->
 
-                {% if hasil_training %}
+{% if hasil_training %}
 
-                <div class="hasil-training">
+<div class="training-result-card">
 
-                    <pre>{{ hasil_training }}</pre>
+    <div class="training-result-header">
 
-                </div>
+        ✅ Training Berhasil
 
-                <br>
+    </div>
 
-                {% endif %}
+    <div class="training-result-body">
+
+        <div class="result-item">
+
+            <span class="result-label">
+                Nilai C
+            </span>
+
+            <span class="result-value">
+                {{ hasil_training.c_value }}
+            </span>
+
+        </div>
+
+        <div class="result-item">
+
+            <span class="result-label">
+                Jumlah Data Training
+            </span>
+
+            <span class="result-value">
+                {{ hasil_training.jumlah_training }} Data
+            </span>
+
+        </div>
+
+        <div class="result-item">
+
+            <span class="result-label">
+                Status Model
+            </span>
+
+            <span class="result-value success-text">
+                {{ hasil_training.nama_model }}
+                berhasil dibuat
+            </span>
+
+        </div>
+
+    </div>
+
+</div>
+
+<br>
+
+{% endif %}
 
                 <!-- TABLE -->
 
-                <table
-                    border="1"
-                    width="100%"
-                    cellspacing="0"
-                    cellpadding="10"
-                >
+                <table border="1" width="100%" cellspacing="0" cellpadding="10">
 
                     <tr align="center">
 

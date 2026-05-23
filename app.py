@@ -61,6 +61,25 @@ hasil_preprocessing_global = None
 best_model_global = None
 best_c_global = None
 
+jumlah_data_global = 5
+
+hasil_tampil_preprocessing_global = []
+proses_global = None
+
+hasil_training_global = None
+data_training_global = []
+jumlah_training_global = 5
+c_training_global = 1
+
+hasil_validation_global = {}
+best_f1_global = 0
+
+hasil_testing_global = None
+
+confusion_global = None
+
+wordcloud_global = None
+
 # =====================================================
 # HOME
 # =====================================================
@@ -71,14 +90,15 @@ def home():
 
     global csv_path_global
     global nama_file_global
+    global jumlah_data_global
 
     dataset_tampil = []
 
-    if request.method == 'POST':
+    # =============================================
+    # UPLOAD FILE
+    # =============================================
 
-        # =============================================
-        # UPLOAD FILE
-        # =============================================
+    if request.method == 'POST':
 
         file = request.files.get('file')
 
@@ -97,32 +117,40 @@ def home():
 
                 file.save(csv_path_global)
 
-        # =============================================
-        # TAMPILKAN DATASET
-        # =============================================
+        # =========================================
+        # SIMPAN JUMLAH PILIHAN USER
+        # =========================================
 
-        if csv_path_global and os.path.exists(csv_path_global):
+        jumlah_data_global = int(
 
-            df = pd.read_csv(
+            request.form.get('jumlah', 5)
 
-                csv_path_global,
-                sep=';',
-                encoding='latin1',
-                engine='python'
+        )
 
-            )
+    # =============================================
+    # TAMPILKAN DATASET
+    # =============================================
 
-            jumlah = int(
+    if csv_path_global and os.path.exists(csv_path_global):
 
-                request.form.get('jumlah', 5)
+        df = pd.read_csv(
 
-            )
+            csv_path_global,
+            sep=';',
+            encoding='latin1',
+            engine='python'
 
-            dataset_tampil = df.head(jumlah).to_dict(
+        )
 
-                orient='records'
+        dataset_tampil = df.head(
 
-            )
+            jumlah_data_global
+
+        ).to_dict(
+
+            orient='records'
+
+        )
 
     return render_template(
 
@@ -130,7 +158,9 @@ def home():
 
         dataset=dataset_tampil,
 
-        nama_file=nama_file_global
+        nama_file=nama_file_global,
+
+        jumlah_pilih=jumlah_data_global
 
     )
 
@@ -145,9 +175,16 @@ def preprocessing():
     global csv_path_global
     global hasil_preprocessing_global
 
-    hasil_preprocessing = []
+    global hasil_tampil_preprocessing_global
+    global proses_global
 
-    proses = None
+    hasil_preprocessing = hasil_tampil_preprocessing_global
+
+    proses = proses_global
+
+    # =============================================
+    # CEK FILE DATASET
+    # =============================================
 
     if csv_path_global and os.path.exists(csv_path_global):
 
@@ -161,7 +198,7 @@ def preprocessing():
         )
 
         # =============================================
-        # POST
+        # JIKA BUTTON DIKLIK
         # =============================================
 
         if request.method == 'POST':
@@ -295,11 +332,23 @@ def preprocessing():
 
             hasil_preprocessing_global = hasil_csv
 
+            # =========================================
+            # TAMPILKAN DATA
+            # =========================================
+
             hasil_preprocessing = df.head(10).to_dict(
 
                 orient='records'
 
             )
+
+            # =========================================
+            # SIMPAN KE GLOBAL
+            # =========================================
+
+            hasil_tampil_preprocessing_global = hasil_preprocessing
+
+            proses_global = proses
 
     return render_template(
 
@@ -310,7 +359,6 @@ def preprocessing():
         proses=proses
 
     )
-
 # =====================================================
 # DOWNLOAD PREPROCESSING
 # =====================================================
@@ -346,9 +394,14 @@ def download_preprocessing():
 
 def training():
 
-    hasil_training = None
+    global hasil_training_global
+    global data_training_global
+    global jumlah_training_global
+    global c_training_global
 
-    data_training = []
+    hasil_training = hasil_training_global
+
+    data_training = data_training_global
 
     path_preprocessing = os.path.join(
 
@@ -361,7 +414,17 @@ def training():
 
         df = pd.read_csv(path_preprocessing)
 
-        jumlah = 5
+        # =========================================
+        # DEFAULT DATA
+        # =========================================
+
+        jumlah = jumlah_training_global
+
+        c_value = c_training_global
+
+        # =========================================
+        # JIKA POST
+        # =========================================
 
         if request.method == 'POST':
 
@@ -371,23 +434,34 @@ def training():
 
             )
 
+            c_value = float(
+
+                request.form.get('c_value', 1)
+
+            )
+
+            # simpan global
+            jumlah_training_global = jumlah
+
+            c_training_global = c_value
+
+        # =========================================
+        # TAMPILKAN DATA
+        # =========================================
+
         data_training = df.head(jumlah).to_dict(
 
             orient='records'
 
         )
 
+        data_training_global = data_training
+
         # =========================================
         # START TRAINING
         # =========================================
 
         if request.method == 'POST':
-
-            c_value = float(
-
-                request.form.get('c_value')
-
-            )
 
             # =====================================
             # FITUR DAN LABEL
@@ -479,18 +553,25 @@ def training():
 
             )
 
-            hasil_training = f'''
+                        # =====================================
+            # HASIL TRAINING
+            # =====================================
 
-Training berhasil
+            hasil_training = {
 
-Nilai C : {c_value}
+                'c_value': c_value,
 
-Jumlah Data Training : {X_train.shape[0]}
+                'jumlah_training': X_train.shape[0],
 
-Model berhasil disimpan
-menjadi model_svm_baru.pkl
+                'nama_model': 'model_svm_baru.pkl'
 
-'''
+            }
+
+            # =====================================
+            # SIMPAN GLOBAL
+            # =====================================
+
+            hasil_training_global = hasil_training
 
     return render_template(
 
@@ -498,7 +579,11 @@ menjadi model_svm_baru.pkl
 
         hasil_training=hasil_training,
 
-        data_training=data_training
+        data_training=data_training,
+
+        jumlah_training=jumlah_training_global,
+
+        c_training=c_training_global
 
     )
 
@@ -513,11 +598,14 @@ def validation():
     global best_model_global
     global best_c_global
 
-    hasil_validation = {}
+    global hasil_validation_global
+    global best_f1_global
 
-    best_c = None
+    hasil_validation = hasil_validation_global
 
-    best_f1 = 0
+    best_c = best_c_global
+
+    best_f1 = best_f1_global
 
     path_preprocessing = os.path.join(
 
@@ -530,7 +618,17 @@ def validation():
 
         df = pd.read_csv(path_preprocessing)
 
+        # =====================================
+        # JIKA BUTTON VALIDATION DIKLIK
+        # =====================================
+
         if request.method == 'POST':
+
+            hasil_validation = {}
+
+            best_c = None
+
+            best_f1 = 0
 
             # =====================================
             # FITUR DAN LABEL
@@ -573,6 +671,10 @@ def validation():
                 stratify=y_temp
 
             )
+
+            # =====================================
+            # LIST NILAI C
+            # =====================================
 
             daftar_c = [0.1, 1, 10, 100]
 
@@ -658,6 +760,14 @@ def validation():
 
                     best_c_global = c
 
+            # =====================================
+            # SIMPAN GLOBAL
+            # =====================================
+
+            hasil_validation_global = hasil_validation
+
+            best_f1_global = round(best_f1 * 100, 2)
+
     return render_template(
 
         'validation.html',
@@ -665,10 +775,15 @@ def validation():
         hasil_validation=hasil_validation,
 
         best_c=best_c,
-        best_f1=round(best_f1 * 100, 2)
+
+        best_f1=best_f1_global
 
     )
 
+
+# =====================================================
+# TESTING
+# =====================================================
 
 # =====================================================
 # TESTING
@@ -678,9 +793,15 @@ def validation():
 
 def testing():
 
-    hasil_testing = None
+    global hasil_testing_global
+    global confusion_global
+    global wordcloud_global
 
-    confusion = None
+    hasil_testing = hasil_testing_global
+
+    confusion = confusion_global
+
+    wordcloud_image = wordcloud_global
 
     if request.method == 'POST':
 
@@ -738,6 +859,14 @@ def testing():
             )
 
             # =====================================
+            # CEK MODEL VALIDATION
+            # =====================================
+
+            if best_model_global is None:
+
+                return "Silahkan lakukan validation terlebih dahulu"
+
+            # =====================================
             # PREDIKSI TESTING
             # =====================================
 
@@ -782,24 +911,32 @@ def testing():
 
             )
 
+            # =====================================
+            # CONFUSION MATRIX
+            # =====================================
+
             confusion = confusion_matrix(
 
                 y_test,
                 y_pred,
-                labels=[0,1]
-                
+                labels=[0, 1]
 
             )
+
             # =====================================
             # WORDCLOUD
             # =====================================
 
-            all_text = ' '.join(df['Stemming'])
+            all_text = ' '.join(
+
+                df['Stemming'].astype(str)
+
+            )
 
             wordcloud = WordCloud(
 
-                width=800,
-                height=400,
+                width=1000,
+                height=500,
                 background_color='white'
 
             ).generate(all_text)
@@ -811,17 +948,39 @@ def testing():
 
             )
 
-            wordcloud.to_file(wordcloud_path)
+            wordcloud.to_file(
 
-            
+                wordcloud_path
+
+            )
+
+            # =====================================
+            # HASIL TESTING
+            # =====================================
+
             hasil_testing = {
 
                 'accuracy': round(accuracy * 100, 2),
+
                 'precision': round(precision * 100, 2),
+
                 'recall': round(recall * 100, 2),
+
                 'f1': round(f1 * 100, 2)
 
             }
+
+            # =====================================
+            # SIMPAN GLOBAL
+            # =====================================
+
+            hasil_testing_global = hasil_testing
+
+            confusion_global = confusion
+
+            wordcloud_global = 'wordcloud.png'
+
+            wordcloud_image = wordcloud_global
 
     return render_template(
 
@@ -832,7 +991,8 @@ def testing():
         confusion=confusion,
 
         best_c=best_c_global,
-        wordcloud_image='wordcloud.png'
+
+        wordcloud_image=wordcloud_image
 
     )
 

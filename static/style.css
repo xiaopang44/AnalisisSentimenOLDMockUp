@@ -739,18 +739,97 @@ TESTING PAGE
 
 }
 
-/* RESPONSIVE */
+/* =========================================
+TRAINING RESULT
+========================================= */
 
-@media screen and (max-width: 768px) {
+.training-result-card {
 
-    .metric-grid {
+    width: 100%;
 
-        grid-template-columns: 1fr;
+    background: white;
 
-    }
+    border-radius: 12px;
+
+    overflow: hidden;
+
+    border: 1px solid #d7e3ec;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+    margin-bottom: 20px;
 
 }
 
+.training-result-header {
+
+    background: linear-gradient(
+        135deg,
+        #2c7da0,
+        #468faf
+    );
+
+    color: white;
+
+    padding: 16px 22px;
+
+    font-size: 22px;
+
+    font-weight: bold;
+
+}
+
+.training-result-body {
+
+    padding: 22px;
+
+}
+
+.result-item {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    padding: 16px 0;
+
+    border-bottom: 1px solid #edf2f7;
+
+}
+
+.result-item:last-child {
+
+    border-bottom: none;
+
+}
+
+.result-label {
+
+    font-size: 17px;
+
+    font-weight: bold;
+
+    color: #1f5068;
+
+}
+
+.result-value {
+
+    font-size: 17px;
+
+    color: #2c3e50;
+
+    font-weight: bold;
+
+}
+
+.success-text {
+
+    color: #28a745;
+
+}
 /* =========================================================
 RESPONSIVE
 ========================================================= */

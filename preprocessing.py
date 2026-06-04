@@ -3,8 +3,10 @@
 import re
 import string
 import pandas as pd
-from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 
+from Sastrawi.Stemmer.StemmerFactory import (
+    StemmerFactory
+)
 
 # =====================================================
 # CLEANING
@@ -12,95 +14,131 @@ from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 
 def cleaning_data(text):
 
-    # ubah jadi string
     text = str(text)
 
     # hapus huruf berulang
-    text = re.sub(r'(.)\1+', r'\1', text)
+    text = re.sub(
+        r'(.)\1+',
+        r'\1',
+        text
+    )
 
     # hapus URL
-    text = re.sub(r'http\S+|www\S+', '', text)
+    text = re.sub(
+        r'http\S+|www\S+',
+        '',
+        text
+    )
 
     # hapus username
-    text = re.sub(r'@\w+', '', text)
+    text = re.sub(
+        r'@\w+',
+        '',
+        text
+    )
 
     # hapus hashtag
-    text = re.sub(r'#\w+', '', text)
-
-    # ganti simbol dengan spasi
-    text = re.sub(r'[^\w\s]', ' ', text)
+    text = re.sub(
+        r'#\w+',
+        '',
+        text
+    )
 
     # hapus angka
-    text = re.sub(r'\d+', '', text)
+    text = re.sub(
+        r'\d+',
+        '',
+        text
+    )
 
     # hapus tanda baca
-    text = text.translate(str.maketrans('', '', string.punctuation))
+    text = text.translate(
+        str.maketrans(
+            '',
+            '',
+            string.punctuation
+        )
+    )
+
+    # hapus karakter selain huruf
+    text = re.sub(
+        r'[^a-zA-Z\s]',
+        ' ',
+        text
+    )
 
     # hapus spasi berlebih
-    text = re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(
+        r'\s+',
+        ' ',
+        text
+    ).strip()
 
     return text
 
 
 # =====================================================
-# LOWERCASING / CASE FOLDING
+# CASE FOLDING
 # =====================================================
 
 def lowercase_text(text):
+
     return text.lower()
 
 
 # =====================================================
 # STANDARIZING
+# FILE FORMAT:
+# gk : tidak
+# mantab : mantap
 # =====================================================
 
-kamus_standar = {
+slang_dict = {}
 
-    # negasi
-    'gk': 'tidak',
-    'ga': 'tidak',
-    'gak': 'tidak',
-    'nggak': 'tidak',
-    'tdk': 'tidak',
+with open(
+    'standarizing.csv',
+    'r',
+    encoding='utf-8'
+) as file:
 
-    # kata umum
-    'bgt': 'banget',
-    'bgtt': 'banget',
-    'udh': 'sudah',
-    'uda': 'sudah',
-    'udah': 'sudah',
-    'sdh': 'sudah',
+    for line in file:
 
-    # aplikasi
-    'app': 'aplikasi',
-    'apk': 'aplikasi',
+        line = line.strip()
 
-    # lainnya
-    'cht': 'chat',
-    'bikin': 'buat',
-    'kpala': 'kepala',
-    'utk': 'untuk',
-    'veryfikasi': 'verifikasi',
-    'bgimna': 'bagaimana',
-    'ttp': 'tetap',
-    'tp': 'tetap',
-    'yg': 'yang',
-}
+        if not line:
+            continue
+
+        if ':' in line:
+
+            slang, formal = line.split(
+                ':',
+                1
+            )
+
+            slang_dict[
+                slang.strip()
+            ] = formal.strip()
+
 
 def standardizing_text(text):
 
     words = text.split()
-    standardized_words = []
+
+    hasil = []
 
     for word in words:
 
-        if word in kamus_standar:
-            standardized_words.append(kamus_standar[word])
+        if word in slang_dict:
+
+            hasil.append(
+                slang_dict[word]
+            )
 
         else:
-            standardized_words.append(word)
 
-    return ' '.join(standardized_words)
+            hasil.append(word)
+
+    return ' '.join(hasil)
 
 
 # =====================================================
@@ -108,36 +146,41 @@ def standardizing_text(text):
 # =====================================================
 
 def tokenizing_text(text):
+
     return text.split()
 
 
 # =====================================================
 # STOPWORD REMOVAL
+# FILE:
+# stopwordbahasa.txt
 # =====================================================
 
-stopword_list = [
+with open(
+    'stopwordbahasa.txt',
+    'r',
+    encoding='utf-8'
+) as file:
 
-    'di',
-    'ke',
-    'dari',
-    'dan',
-    'yang',
-    'untuk',
-    'pada',
-    'nya',
-    'lah',
-    'kah',
-    'itu',
-    'ini',
-    'adalah'
+    stopword_list = set(
 
-]
+        line.strip()
+
+        for line in file
+
+        if line.strip()
+
+    )
+
 
 def stopword_removal(tokens):
 
     return [
 
-        word for word in tokens
+        word
+
+        for word in tokens
+
         if word not in stopword_list
 
     ]
@@ -148,9 +191,11 @@ def stopword_removal(tokens):
 # =====================================================
 
 factory = StemmerFactory()
+
 stemmer = factory.create_stemmer()
 
 cache = {}
+
 
 def stemming_text(tokens):
 
@@ -160,15 +205,21 @@ def stemming_text(tokens):
 
         if word in cache:
 
-            hasil.append(cache[word])
+            hasil.append(
+                cache[word]
+            )
 
         else:
 
-            stemmed = stemmer.stem(word)
+            stemmed = stemmer.stem(
+                word
+            )
 
             cache[word] = stemmed
 
-            hasil.append(stemmed)
+            hasil.append(
+                stemmed
+            )
 
     return hasil
 
@@ -179,49 +230,90 @@ def stemming_text(tokens):
 
 def preprocessing_text(df):
 
-    # -------------------------
-    # Cleaning
-    # -------------------------
-    df['Cleaning'] = df['Review'].apply(cleaning_data)
+    # =============================================
+    # CLEANING
+    # =============================================
 
-    # -------------------------
-    # Lowercasing
-    # -------------------------
-    df['Lowercasing'] = df['Cleaning'].apply(lowercase_text)
-
-    # -------------------------
-    # Standarizing
-    # -------------------------
-    df['Standarizing'] = df['Lowercasing'].apply(standardizing_text)
-
-    # -------------------------
-    # Tokenizing
-    # -------------------------
-    df['Tokenizing'] = df['Standarizing'].apply(tokenizing_text)
-
-    # -------------------------
-    # Stopword Removal
-    # -------------------------
-    df['Removing Stopwords'] = df['Tokenizing'].apply(stopword_removal)
-
-    # -------------------------
-    # Stemming
-    # -------------------------
-    df['Stemming'] = df['Removing Stopwords'].apply(stemming_text)
-
-    # -------------------------
-    # Ubah list token menjadi string
-    # -------------------------
-    df['Stemming'] = df['Stemming'].apply(
-        lambda tokens: ' '.join(tokens)
+    df['Cleaning'] = df['Review'].apply(
+        cleaning_data
     )
 
-    # -------------------------
-    # Hapus data kosong
-    # -------------------------
-    df = df[df['Stemming'].str.strip() != '']
+    # =============================================
+    # CASE FOLDING
+    # =============================================
 
-    # reset index
-    df = df.reset_index(drop=True)
+    df['Case Folding'] = df[
+        'Cleaning'
+    ].apply(
+        lowercase_text
+    )
+
+    # =============================================
+    # STANDARIZING
+    # =============================================
+
+    df['Standarizing'] = df[
+        'Case Folding'
+    ].apply(
+        standardizing_text
+    )
+
+    # =============================================
+    # TOKENIZING
+    # =============================================
+
+    df['Tokenizing'] = df[
+        'Standarizing'
+    ].apply(
+        tokenizing_text
+    )
+
+    # =============================================
+    # STOPWORD REMOVAL
+    # =============================================
+
+    df['Removing Stopwords'] = df[
+        'Tokenizing'
+    ].apply(
+        stopword_removal
+    )
+
+    # =============================================
+    # STEMMING
+    # =============================================
+
+    df['Stemming'] = df[
+        'Removing Stopwords'
+    ].apply(
+        stemming_text
+    )
+
+    # =============================================
+    # LIST -> STRING
+    # =============================================
+
+    df['Stemming'] = df[
+        'Stemming'
+    ].apply(
+
+        lambda x: ' '.join(x)
+
+    )
+
+    # =============================================
+    # HAPUS DATA KOSONG
+    # =============================================
+
+    df = df[
+        df['Stemming'].str.strip() != ''
+    ]
+
+    # =============================================
+    # RESET INDEX
+    # =============================================
+
+    df = df.reset_index(
+        drop=True
+    )
 
     return df

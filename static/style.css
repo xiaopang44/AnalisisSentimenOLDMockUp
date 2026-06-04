@@ -830,6 +830,153 @@ TRAINING RESULT
     color: #28a745;
 
 }
+
+/* =========================================================
+TABEL HASIL PREPROCESSING
+========================================================= */
+
+.hasil-table {
+
+    width: 100%;
+
+    table-layout: fixed;
+
+    border-collapse: collapse;
+
+}
+
+.hasil-table th,
+.hasil-table td {
+
+    border: 1px solid #dce5ec;
+
+    padding: 10px;
+
+    vertical-align: top;
+
+}
+
+/* kolom id */
+.hasil-table th:nth-child(1),
+.hasil-table td:nth-child(1) {
+
+    width: 70px;
+
+    text-align: center;
+
+}
+
+/* kolom review */
+.hasil-table th:nth-child(2),
+.hasil-table td:nth-child(2) {
+
+    width: 45%;
+
+    word-wrap: break-word;
+
+    overflow-wrap: break-word;
+
+    white-space: normal;
+
+}
+
+/* kolom hasil preprocessing */
+.hasil-table th:nth-child(3),
+.hasil-table td:nth-child(3) {
+
+    width: 45%;
+
+    word-wrap: break-word;
+
+    overflow-wrap: break-word;
+
+    white-space: normal;
+
+}
+
+/* =========================================================
+PELABELAN
+========================================================= */
+
+.labeling-box {
+
+    background: #f8fbfd;
+
+    border: 1px solid #dce5ec;
+
+    border-radius: 12px;
+
+    padding: 20px;
+
+    margin-bottom: 25px;
+
+}
+
+.labeling-title {
+
+    font-size: 22px;
+
+    font-weight: bold;
+
+    color: #1f5068;
+
+    margin-bottom: 15px;
+
+}
+
+.labeling-info {
+
+    background: #eef7fc;
+
+    border-left: 5px solid #2c7da0;
+
+    padding: 15px;
+
+    border-radius: 8px;
+
+    margin-bottom: 20px;
+
+}
+
+.labeling-success {
+
+    background: #eaf7ef;
+
+    border-left: 5px solid #28a745;
+
+    color: #1e7e34;
+
+    padding: 15px;
+
+    border-radius: 8px;
+
+}
+
+textarea {
+
+    font-family: Arial, Helvetica, sans-serif;
+
+    width: 100%;
+
+    padding: 15px;
+
+    border: 1px solid #dce5ec;
+
+    border-radius: 8px;
+
+    font-size: 15px;
+
+    resize: vertical;
+
+}
+
+textarea:focus {
+
+    outline: none;
+
+    border-color: #2c7da0;
+
+}
 /* =========================================================
 RESPONSIVE
 ========================================================= */

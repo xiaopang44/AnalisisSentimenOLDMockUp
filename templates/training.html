@@ -98,6 +98,24 @@
 
                     </tr>
 
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/pelabelan">
+
+                                <button class="menu">
+
+                                    Pelabelan
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
                     <!-- Training -->
 
                     <tr>
@@ -147,6 +165,21 @@
 
                                 </button>
                             </a>
+                        </td>
+
+                    </tr>
+                    <tr>
+
+                        <td align="center">
+                            <a href="/analisisTeks">
+
+                                <button class="menu">
+
+                                    Analisis Teks
+
+                                </button>
+                            </a>
+
                         </td>
 
                     </tr>
@@ -275,62 +308,62 @@
 
                 <!-- HASIL TRAINING -->
 
-{% if hasil_training %}
+                {% if hasil_training %}
 
-<div class="training-result-card">
+                <div class="training-result-card">
 
-    <div class="training-result-header">
+                    <div class="training-result-header">
 
-        ✅ Training Berhasil
+                        ✅ Training Berhasil
 
-    </div>
+                    </div>
 
-    <div class="training-result-body">
+                    <div class="training-result-body">
 
-        <div class="result-item">
+                        <div class="result-item">
 
-            <span class="result-label">
-                Nilai C
-            </span>
+                            <span class="result-label">
+                                Nilai C
+                            </span>
 
-            <span class="result-value">
-                {{ hasil_training.c_value }}
-            </span>
+                            <span class="result-value">
+                                {{ hasil_training.c_value }}
+                            </span>
 
-        </div>
+                        </div>
 
-        <div class="result-item">
+                        <div class="result-item">
 
-            <span class="result-label">
-                Jumlah Data Training
-            </span>
+                            <span class="result-label">
+                                Jumlah Data Training
+                            </span>
 
-            <span class="result-value">
-                {{ hasil_training.jumlah_training }} Data
-            </span>
+                            <span class="result-value">
+                                {{ hasil_training.jumlah_training }} Data
+                            </span>
 
-        </div>
+                        </div>
 
-        <div class="result-item">
+                        <div class="result-item">
 
-            <span class="result-label">
-                Status Model
-            </span>
+                            <span class="result-label">
+                                Status Model
+                            </span>
 
-            <span class="result-value success-text">
-                {{ hasil_training.nama_model }}
-                berhasil dibuat
-            </span>
+                            <span class="result-value success-text">
+                                {{ hasil_training.nama_model }}
+                                berhasil dibuat
+                            </span>
 
-        </div>
+                        </div>
 
-    </div>
+                    </div>
 
-</div>
+                </div>
 
-<br>
+                <br>
 
-{% endif %}
+                {% endif %}
 
                 <!-- TABLE -->
 
@@ -372,7 +405,7 @@
 
                         <td align="center">
 
-                            {{ data.Kategori }}
+                            {{ data.Label }}
 
                         </td>
 

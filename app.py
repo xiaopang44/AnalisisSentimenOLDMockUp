@@ -6,6 +6,10 @@ import pandas as pd
 import joblib
 import os
 import matplotlib.pyplot as plt
+import requests
+import csv
+
+from io import StringIO
 
 from preprocessing import *
 
@@ -41,6 +45,56 @@ from wordcloud import WordCloud
 app = Flask(__name__)
 
 # =====================================================
+# LEXICON INSET
+# =====================================================
+
+def read_inset_lexicon(url):
+
+    lexicon = {}
+
+    response = requests.get(url)
+
+    if response.status_code == 200:
+
+        reader = csv.reader(
+            StringIO(response.text),
+            delimiter='\t'
+        )
+
+        for row in reader:
+
+            if len(row) >= 2:
+
+                try:
+
+                    lexicon[
+                        row[0].strip()
+                    ] = float(row[1])
+
+                except:
+
+                    pass
+
+    return lexicon
+
+
+lexicon_pos = read_inset_lexicon(
+    'https://raw.githubusercontent.com/onpilot/sentimen-bahasa/master/leksikon/inset/positive.tsv'
+)
+
+lexicon_neg = read_inset_lexicon(
+    'https://raw.githubusercontent.com/onpilot/sentimen-bahasa/master/leksikon/inset/negative.tsv'
+)
+
+print(
+    f"Lexicon Positif : {len(lexicon_pos)}"
+)
+
+print(
+    f"Lexicon Negatif : {len(lexicon_neg)}"
+)
+
+# =====================================================
 # FOLDER UPLOAD
 # =====================================================
 
@@ -50,6 +104,40 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
+file_reset = [
+
+    'hasil_preprocessing.csv'
+
+]
+
+for file in file_reset:
+
+    path_file = os.path.join(
+
+        UPLOAD_FOLDER,
+        file
+
+    )
+
+    if os.path.exists(path_file):
+
+        os.remove(path_file)
+
+# =====================================================
+# HAPUS WORDCLOUD LAMA
+# =====================================================
+
+wordcloud_path = os.path.join(
+
+    'static',
+    'wordcloud.png'
+    
+
+)
+
+if os.path.exists(wordcloud_path):
+
+    os.remove(wordcloud_path)
 # =====================================================
 # VARIABLE GLOBAL
 # =====================================================
@@ -79,6 +167,10 @@ hasil_testing_global = None
 confusion_global = None
 
 wordcloud_global = None
+
+hasil_labeling_global = None
+hasil_tampil_labeling_global = []
+
 
 # =====================================================
 # HOME
@@ -386,6 +478,151 @@ def download_preprocessing():
 
     return "Belum ada hasil preprocessing"
 
+
+# =====================================================
+# PELABELAN
+# =====================================================
+
+@app.route(
+    '/pelabelan',
+    methods=['GET', 'POST']
+)
+
+def pelabelan():
+
+    global hasil_labeling_global
+    global hasil_tampil_labeling_global
+
+    hasil = hasil_tampil_labeling_global
+
+    path_preprocessing = os.path.join(
+
+        app.config['UPLOAD_FOLDER'],
+        'hasil_preprocessing.csv'
+
+    )
+
+    if os.path.exists(path_preprocessing):
+
+        df = pd.read_csv(
+
+            path_preprocessing,
+
+            encoding='utf-8-sig'
+
+        )
+
+        if request.method == 'POST':
+
+            # =====================================
+            # FUNGSI SENTIMEN
+            # =====================================
+
+            def hitung_sentimen(text):
+
+                score = 0
+
+                words = str(text).split()
+
+                for word in words:
+
+                    if word in lexicon_pos:
+
+                        score += lexicon_pos[word]
+
+                    elif word in lexicon_neg:
+
+                        score += lexicon_neg[word]
+
+                label = (
+
+                    'Positif'
+
+                    if score >= 0
+
+                    else 'Negatif'
+
+                )
+
+                return pd.Series(
+
+                    [score, label]
+
+                )
+
+            # =====================================
+            # PROSES LABELING
+            # =====================================
+
+            df[['Skor', 'Label']] = df[
+                'Stemming'
+            ].apply(
+                hitung_sentimen
+            )
+
+            # =====================================
+            # SIMPAN CSV
+            # =====================================
+
+            hasil_csv = os.path.join(
+
+                app.config['UPLOAD_FOLDER'],
+
+                'hasil_pelabelan.csv'
+
+            )
+
+            df.to_csv(
+
+                hasil_csv,
+
+                index=False,
+
+                encoding='utf-8-sig'
+
+            )
+
+            hasil_labeling_global = hasil_csv
+
+            hasil = df.head(20).to_dict(
+
+                orient='records'
+
+            )
+
+            hasil_tampil_labeling_global = hasil
+
+    return render_template(
+
+        'pelabelan.html',
+
+        hasil=hasil
+
+    )
+# =====================================================
+# DOWNLOAD PELABELAN
+# =====================================================
+
+@app.route('/download-pelabelan')
+
+def download_pelabelan():
+
+    global hasil_labeling_global
+
+    if hasil_labeling_global:
+
+        if os.path.exists(hasil_labeling_global):
+
+            return send_file(
+
+                hasil_labeling_global,
+
+                as_attachment=True
+
+            )
+
+    return "Belum ada hasil pelabelan"
+
 # =====================================================
 # TRAINING
 # =====================================================
@@ -403,16 +640,14 @@ def training():
 
     data_training = data_training_global
 
-    path_preprocessing = os.path.join(
-
+    path_pelabelan = os.path.join(
         app.config['UPLOAD_FOLDER'],
-        'hasil_preprocessing.csv'
-
+        'hasil_pelabelan.csv'
     )
 
-    if os.path.exists(path_preprocessing):
+    if os.path.exists(path_pelabelan):
 
-        df = pd.read_csv(path_preprocessing)
+        df = pd.read_csv(path_pelabelan)
 
         # =========================================
         # DEFAULT DATA
@@ -469,7 +704,7 @@ def training():
 
             X = df['Stemming']
 
-            y = df['Kategori']
+            y = df['Label']
 
             # =====================================
             # LABEL ENCODER
@@ -607,16 +842,14 @@ def validation():
 
     best_f1 = best_f1_global
 
-    path_preprocessing = os.path.join(
-
+    path_pelabelan = os.path.join(
         app.config['UPLOAD_FOLDER'],
-        'hasil_preprocessing.csv'
-
+        'hasil_pelabelan.csv'
     )
 
-    if os.path.exists(path_preprocessing):
+    if os.path.exists(path_pelabelan):
 
-        df = pd.read_csv(path_preprocessing)
+        df = pd.read_csv(path_pelabelan)
 
         # =====================================
         # JIKA BUTTON VALIDATION DIKLIK
@@ -636,7 +869,7 @@ def validation():
 
             X = df['Stemming']
 
-            y = df['Kategori']
+            y = df['Label']
 
             # =====================================
             # LABEL ENCODER
@@ -805,16 +1038,14 @@ def testing():
 
     if request.method == 'POST':
 
-        path_preprocessing = os.path.join(
-
+        path_pelabelan = os.path.join(
             app.config['UPLOAD_FOLDER'],
-            'hasil_preprocessing.csv'
-
+            'hasil_pelabelan.csv'
         )
 
-        if os.path.exists(path_preprocessing):
+        if os.path.exists(path_pelabelan):
 
-            df = pd.read_csv(path_preprocessing)
+            df = pd.read_csv(path_pelabelan)
 
             # =====================================
             # FITUR DAN LABEL
@@ -822,7 +1053,7 @@ def testing():
 
             X = df['Stemming']
 
-            y = df['Kategori']
+            y = df['Label']
 
             # =====================================
             # LABEL ENCODER
@@ -993,6 +1224,102 @@ def testing():
         best_c=best_c_global,
 
         wordcloud_image=wordcloud_image
+
+    )
+
+@app.route(
+    '/analisisTeks',
+    methods=['GET', 'POST']
+)
+def analisis_teks():
+
+    hasil = None
+    input_user = ""
+
+    if request.method == 'POST':
+
+        input_user = request.form['text']
+
+        # ====================================
+        # PILIH MODEL
+        # ====================================
+
+        if os.path.exists(
+            'model_svm_baru.pkl'
+        ):
+
+            model_path = (
+                'model_svm_baru.pkl'
+            )
+
+        else:
+
+            model_path = (
+                'model_terbaik_75.pkl'
+            )
+
+        model = joblib.load(
+            model_path
+        )
+
+        # ====================================
+        # PREPROCESSING
+        # ====================================
+
+        teks = cleaning_data(
+            input_user
+        )
+
+        teks = lowercase_text(
+            teks
+        )
+
+        teks = standardizing_text(
+            teks
+        )
+
+        token = tokenizing_text(
+            teks
+        )
+
+        token = stopword_removal(
+            token
+        )
+
+        token = stemming_text(
+            token
+        )
+
+        teks_final = ' '.join(
+            token
+        )
+
+        # ====================================
+        # PREDIKSI
+        # ====================================
+
+        prediksi = model.predict(
+            [teks_final]
+        )[0]
+
+        if str(prediksi).lower() in [
+            'positif',
+            '1'
+        ]:
+
+            hasil = 'Positif'
+
+        else:
+
+            hasil = 'Negatif'
+
+    return render_template(
+
+        'analisisTeks.html',
+
+        hasil=hasil,
+
+        input_user=input_user
 
     )
 

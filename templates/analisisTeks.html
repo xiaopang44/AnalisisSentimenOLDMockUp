@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+
+    <title>
+        Analisis Teks
+    </title>
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <table border="1"
+        width="100%"
+        cellspacing="0"
+        cellpadding="10">
+
+        <tr>
+
+            <td align="center">
+
+                <h2>
+
+                    ANALISIS SENTIMEN ULASAN
+                    PENGGUNA APLIKASI FLOQ
+
+                    <br>
+
+                    MENGGUNAKAN ALGORITMA
+
+                    <br>
+
+                    SUPPORT VECTOR MACHINE (SVM)
+
+                </h2>
+
+            </td>
+
+        </tr>
+
+    </table>
+
+    <!-- CONTENT -->
+
+    <table border="1"
+        width="100%"
+        height="600"
+        cellspacing="0"
+        cellpadding="10">
+
+        <tr>
+
+            <!-- SIDEBAR -->
+
+            <td width="18%"
+                valign="top">
+
+                <table border="1"
+                    width="100%"
+                    cellpadding="10"
+                    cellspacing="10">
+
+                    <!-- Upload Dataset -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/">
+
+                                <button class="menu">
+
+                                    Upload Dataset
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Preprocessing -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/preprocessing">
+
+                                <button class="menu">
+
+                                    Preprocessing
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Pelabelan -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/pelabelan">
+
+                                <button class="menu">
+
+                                    Pelabelan
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Training -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/training">
+
+                                <button class="menu">
+
+                                    Training Data
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Validation -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/validation">
+
+                                <button class="menu">
+
+                                    Validation Data
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Testing -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/testing">
+
+                                <button class="menu">
+
+                                    Testing Data
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Analisis Teks -->
+
+                    <tr>
+
+                        <td align="center">
+
+                            <button
+                                class="menu active-menu">
+
+                                Analisis Teks
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </td>
+
+            <!-- MAIN CONTENT -->
+
+            <td valign="top">
+
+                <h1>
+
+                    Analisis Sentimen Teks
+
+                </h1>
+
+                <hr>
+
+                <!-- FORM INPUT -->
+
+                <form method="POST">
+
+                    <label>
+
+                        Masukkan Kalimat :
+
+                    </label>
+
+                    <br><br>
+
+                    <textarea
+                        name="text"
+                        rows="8"
+                        style="
+                            width:100%;
+                            padding:15px;
+                            border:1px solid #ccc;
+                            border-radius:8px;
+                            resize:vertical;
+                            font-size:15px;
+                        "
+                        placeholder="Contoh: aplikasi floq sangat membantu dan mudah digunakan"
+                        required>{{ input_user if input_user else '' }}</textarea>
+
+                    <br><br>
+
+                    <button
+                        type="submit"
+                        class="menu big-button">
+
+                        🔍 Analisis Sentimen
+
+                    </button>
+
+                </form>
+
+                <br><br>
+
+                <!-- HASIL -->
+
+                <h2>
+
+                    Hasil Analisis
+
+                </h2>
+
+                <br>
+
+                {% if hasil %}
+
+                <table border="1"
+                    width="100%"
+                    cellspacing="0"
+                    cellpadding="10">
+
+                    <tr align="center">
+
+                        <th width="75%">
+
+                            Input Teks
+
+                        </th>
+
+                        <th width="25%">
+
+                            Hasil Prediksi
+
+                        </th>
+
+                    </tr>
+
+                    <tr>
+
+                        <td style="
+                            word-wrap: break-word;
+                            white-space: normal;
+                        ">
+
+                            {{ input_user }}
+
+                        </td>
+
+                        <td align="center">
+
+                            {% if hasil == 'Positif' %}
+
+                            <span style="
+                                color:green;
+                                font-size:18px;
+                                font-weight:bold;
+                            ">
+
+                                😊 Positif
+
+                            </span>
+
+                            {% else %}
+
+                            <span style="
+                                color:red;
+                                font-size:18px;
+                                font-weight:bold;
+                            ">
+
+                                😞 Negatif
+
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+                {% else %}
+
+                <table border="1"
+                    width="100%"
+                    cellspacing="0"
+                    cellpadding="15">
+
+                    <tr>
+
+                        <td align="center">
+
+                            Belum ada teks yang dianalisis
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+    </table>
+
+</body>
+
+</html>

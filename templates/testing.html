@@ -5,11 +5,9 @@
 
     <meta charset="UTF-8">
 
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet"
-        href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
     <title>
         Testing Data
@@ -21,10 +19,7 @@
 
     <!-- HEADER -->
 
-    <table border="1"
-        width="100%"
-        cellspacing="0"
-        cellpadding="10">
+    <table border="1" width="100%" cellspacing="0" cellpadding="10">
 
         <tr>
 
@@ -53,23 +48,15 @@
 
     <!-- CONTENT -->
 
-    <table border="1"
-        width="100%"
-        height="600"
-        cellspacing="0"
-        cellpadding="10">
+    <table border="1" width="100%" height="600" cellspacing="0" cellpadding="10">
 
         <tr>
 
             <!-- SIDEBAR -->
 
-            <td width="18%"
-                valign="top">
+            <td width="18%" valign="top">
 
-                <table border="1"
-                    width="100%"
-                    cellpadding="10"
-                    cellspacing="10">
+                <table border="1" width="100%" cellpadding="10" cellspacing="10">
 
                     <!-- Upload Dataset -->
 
@@ -77,8 +64,7 @@
 
                         <td align="center">
 
-                            <a href="/"
-                                style="text-decoration: none;">
+                            <a href="/" style="text-decoration: none;">
 
                                 <button class="menu">
 
@@ -98,12 +84,29 @@
 
                         <td align="center">
 
-                            <a href="/preprocessing"
-                                style="text-decoration: none;">
+                            <a href="/preprocessing" style="text-decoration: none;">
 
                                 <button class="menu">
 
                                     Preprocessing
+
+                                </button>
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td align="center">
+
+                            <a href="/pelabelan">
+
+                                <button class="menu">
+
+                                    Pelabelan
 
                                 </button>
 
@@ -119,8 +122,7 @@
 
                         <td align="center">
 
-                            <a href="/training"
-                                style="text-decoration: none;">
+                            <a href="/training" style="text-decoration: none;">
 
                                 <button class="menu">
 
@@ -140,8 +142,7 @@
 
                         <td align="center">
 
-                            <a href="/validation"
-                                style="text-decoration: none;">
+                            <a href="/validation" style="text-decoration: none;">
 
                                 <button class="menu">
 
@@ -170,6 +171,21 @@
                         </td>
 
                     </tr>
+                    <tr>
+
+                        <td align="center">
+                            <a href="/analisisTeks">
+
+                                <button class="menu">
+
+                                    Analisis Teks
+
+                                </button>
+                            </a>
+
+                        </td>
+
+                    </tr>
 
                 </table>
 
@@ -189,9 +205,7 @@
 
                 <form method="POST">
 
-                    <button
-                        type="submit"
-                        class="testing-button">
+                    <button type="submit" class="testing-button">
 
                         ▶ Start Testing
 
@@ -341,11 +355,7 @@
                     </div>
 
                     {% if confusion is not none %}
-                    <table border="1"
-                        width="50%"
-                        cellspacing="0"
-                        cellpadding="15"
-                        class="confusion-table">
+                    <table border="1" width="50%" cellspacing="0" cellpadding="15" class="confusion-table">
 
                         <tr align="center">
 
@@ -422,34 +432,34 @@
 
                 <!-- WORDCLOUD -->
 
-<div class="testing-card">
+                <div class="testing-card">
 
-    <div class="testing-title">
+                    <div class="testing-title">
 
-        ☁ WordCloud
+                        ☁ WordCloud
 
-    </div>
+                    </div>
 
-    {% if wordcloud_image %}
+                    {% if wordcloud_image %}
 
-    <div align="center">
+                    <div align="center">
 
-        <img src="{{ url_for('static', filename=wordcloud_image) }}?{{ range(1,9999) | random }}"
-     width="80%">
+                        <img src="{{ url_for('static', filename=wordcloud_image) }}?{{ range(1,9999) | random }}"
+                            width="80%">
 
-    </div>
+                    </div>
 
-    {% else %}
+                    {% else %}
 
-    <div class="testing-placeholder">
+                    <div class="testing-placeholder">
 
-        WordCloud akan tampil di sini
+                        WordCloud akan tampil di sini
 
-    </div>
+                    </div>
 
-    {% endif %}
+                    {% endif %}
 
-</div>
+                </div>
 
             </td>
 

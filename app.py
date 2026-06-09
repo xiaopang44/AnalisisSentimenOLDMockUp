@@ -155,7 +155,7 @@ hasil_tampil_preprocessing_global = []
 proses_global = None
 
 hasil_training_global = None
-data_training_global = []
+# data_training_global = []
 jumlah_training_global = 5
 c_training_global = 1
 
@@ -226,10 +226,9 @@ def home():
     if csv_path_global and os.path.exists(csv_path_global):
 
         df = pd.read_csv(
-
             csv_path_global,
             sep=';',
-            encoding='latin1',
+            encoding='utf-8-sig',
             engine='python'
 
         )
@@ -284,7 +283,7 @@ def preprocessing():
 
             csv_path_global,
             sep=';',
-            encoding='latin1',
+            encoding='utf-8-sig',
             engine='python'
 
         )
@@ -303,10 +302,8 @@ def preprocessing():
 
             if proses == 'cleaning':
 
-                df['Hasil'] = df['Review'].apply(
-
+                df['Hasil'] = df['review'].apply(
                     cleaning_data
-
                 )
 
             # =========================================
@@ -315,10 +312,12 @@ def preprocessing():
 
             elif proses == 'lowercasing':
 
-                df['Hasil'] = df['Review'].apply(
+                df['Hasil'] = df['review'].apply(
+                    cleaning_data
+                )
 
+                df['Hasil'] = df['Hasil'].apply(
                     lowercase_text
-
                 )
 
             # =========================================
@@ -327,10 +326,16 @@ def preprocessing():
 
             elif proses == 'standarizing':
 
-                df['Hasil'] = df['Review'].apply(
+                df['Hasil'] = df['review'].apply(
+                    cleaning_data
+                )
 
+                df['Hasil'] = df['Hasil'].apply(
+                    lowercase_text
+                )
+
+                df['Hasil'] = df['Hasil'].apply(
                     standardizing_text
-
                 )
 
             # =========================================
@@ -339,14 +344,22 @@ def preprocessing():
 
             elif proses == 'tokenizing':
 
-                df['Hasil'] = df['Review'].apply(
+                df['Hasil'] = df['review'].apply(
+                    cleaning_data
+                )
 
+                df['Hasil'] = df['Hasil'].apply(
+                    lowercase_text
+                )
+
+                df['Hasil'] = df['Hasil'].apply(
+                    standardizing_text
+                )
+
+                df['Hasil'] = df['Hasil'].apply(
                     lambda x: ' '.join(
-
                         tokenizing_text(x)
-
                     )
-
                 )
 
             # =========================================
@@ -355,20 +368,28 @@ def preprocessing():
 
             elif proses == 'stopwords':
 
-                df['Token'] = df['Review'].apply(
-
-                    tokenizing_text
-
+                df['Hasil'] = df['review'].apply(
+                    cleaning_data
                 )
 
-                df['Hasil'] = df['Token'].apply(
+                df['Hasil'] = df['Hasil'].apply(
+                    lowercase_text
+                )
 
-                    lambda x: ' '.join(
+                df['Hasil'] = df['Hasil'].apply(
+                    standardizing_text
+                )
 
-                        stopword_removal(x)
+                df['Hasil'] = df['Hasil'].apply(
+                    tokenizing_text
+                )
 
-                    )
+                df['Hasil'] = df['Hasil'].apply(
+                    stopword_removal
+                )
 
+                df['Hasil'] = df['Hasil'].apply(
+                    lambda x: ' '.join(x)
                 )
 
             # =========================================
@@ -377,20 +398,30 @@ def preprocessing():
 
             elif proses == 'stemming':
 
-                df['Token'] = df['Review'].apply(
-
-                    tokenizing_text
-
+                df['Hasil'] = df['review'].apply(
+                    cleaning_data
                 )
 
-                df['Hasil'] = df['Token'].apply(
+                df['Hasil'] = df['Hasil'].apply(
+                    lowercase_text
+                )
 
+                df['Hasil'] = df['Hasil'].apply(
+                    standardizing_text
+                )
+
+                df['Hasil'] = df['Hasil'].apply(
+                    tokenizing_text
+                )
+
+                df['Hasil'] = df['Hasil'].apply(
+                    stopword_removal
+                )
+
+                df['Hasil'] = df['Hasil'].apply(
                     lambda x: ' '.join(
-
                         stemming_text(x)
-
                     )
-
                 )
 
             # =========================================
@@ -399,7 +430,31 @@ def preprocessing():
 
             elif proses == 'startall':
 
-                df = preprocessing_text(df)
+                df['Cleaning'] = df['review'].apply(
+                    cleaning_data
+                )
+
+                df['Lowercasing'] = df['Cleaning'].apply(
+                    lowercase_text
+                )
+
+                df['Standarizing'] = df['Lowercasing'].apply(
+                    standardizing_text
+                )
+
+                df['Tokenizing'] = df['Standarizing'].apply(
+                    tokenizing_text
+                )
+
+                df['Removing Stopwords'] = df['Tokenizing'].apply(
+                    stopword_removal
+                )
+
+                df['Stemming'] = df['Removing Stopwords'].apply(
+                    lambda x: ' '.join(
+                        stemming_text(x)
+                    )
+                )
 
                 df['Hasil'] = df['Stemming']
 
@@ -408,35 +463,26 @@ def preprocessing():
             # =========================================
 
             hasil_csv = os.path.join(
-
                 app.config['UPLOAD_FOLDER'],
                 'hasil_preprocessing.csv'
-
             )
 
             df.to_csv(
-
                 hasil_csv,
                 index=False,
-                encoding='utf-8-sig'
-
+                encoding='utf-8-sig',
+                sep=';'
             )
 
             hasil_preprocessing_global = hasil_csv
 
             # =========================================
-            # TAMPILKAN DATA
+            # TAMPILKAN 10 DATA
             # =========================================
 
             hasil_preprocessing = df.head(10).to_dict(
-
                 orient='records'
-
             )
-
-            # =========================================
-            # SIMPAN KE GLOBAL
-            # =========================================
 
             hasil_tampil_preprocessing_global = hasil_preprocessing
 
@@ -508,7 +554,8 @@ def pelabelan():
 
             path_preprocessing,
 
-            encoding='utf-8-sig'
+            encoding='utf-8-sig',
+            sep=';'
 
         )
 
@@ -638,7 +685,7 @@ def training():
 
     hasil_training = hasil_training_global
 
-    data_training = data_training_global
+    # data_training = data_training_global
 
     path_pelabelan = os.path.join(
         app.config['UPLOAD_FOLDER'],
@@ -680,17 +727,17 @@ def training():
 
             c_training_global = c_value
 
-        # =========================================
-        # TAMPILKAN DATA
-        # =========================================
+        # # =========================================
+        # # TAMPILKAN DATA
+        # # =========================================
 
-        data_training = df.head(jumlah).to_dict(
+        # data_training = df.head(jumlah).to_dict(
 
-            orient='records'
+        #     orient='records'
 
-        )
+        # )
 
-        data_training_global = data_training
+        # data_training_global = data_training
 
         # =========================================
         # START TRAINING
@@ -810,17 +857,15 @@ def training():
 
     return render_template(
 
-        'training.html',
+    'training.html',
 
-        hasil_training=hasil_training,
+    hasil_training=hasil_training,
 
-        data_training=data_training,
+    jumlah_training=jumlah_training_global,
 
-        jumlah_training=jumlah_training_global,
+    c_training=c_training_global
 
-        c_training=c_training_global
-
-    )
+)
 
 # =====================================================
 # VALIDATION
@@ -1255,7 +1300,7 @@ def analisis_teks():
         else:
 
             model_path = (
-                'model_terbaik_75.pkl'
+                'model_svm_terbaik_70.pkl'
             )
 
         model = joblib.load(

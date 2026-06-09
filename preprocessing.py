@@ -16,38 +16,25 @@ def cleaning_data(text):
 
     text = str(text)
 
-    # hapus huruf berulang
-    text = re.sub(
-        r'(.)\1+',
-        r'\1',
-        text
-    )
+    # ganti koma menjadi spasi
+    text = text.replace(',', ' ')
 
     # hapus URL
-    text = re.sub(
-        r'http\S+|www\S+',
-        '',
-        text
-    )
+    text = re.sub(r'http\S+|www\S+', '', text)
 
     # hapus username
-    text = re.sub(
-        r'@\w+',
-        '',
-        text
-    )
+    text = re.sub(r'@\w+', '', text)
 
     # hapus hashtag
-    text = re.sub(
-        r'#\w+',
-        '',
-        text
-    )
+    text = re.sub(r'#\w+', '', text)
 
     # hapus angka
+    text = re.sub(r'\d+', '', text)
+
+    # ganti tanda pemisah menjadi spasi
     text = re.sub(
-        r'\d+',
-        '',
+        r'[-_/\\|,;:.*]',
+        ' ',
         text
     )
 
@@ -75,6 +62,7 @@ def cleaning_data(text):
     ).strip()
 
     return text
+
 
 
 # =====================================================
@@ -230,90 +218,63 @@ def stemming_text(tokens):
 
 def preprocessing_text(df):
 
-    # =============================================
     # CLEANING
-    # =============================================
-
-    df['Cleaning'] = df['Review'].apply(
+    df['cleaning'] = df['Review'].apply(
         cleaning_data
     )
 
-    # =============================================
-    # CASE FOLDING
-    # =============================================
-
-    df['Case Folding'] = df[
-        'Cleaning'
+    # LOWERCASING
+    df['lowercasing'] = df[
+        'cleaning'
     ].apply(
         lowercase_text
     )
 
-    # =============================================
     # STANDARIZING
-    # =============================================
-
-    df['Standarizing'] = df[
-        'Case Folding'
+    df['standarizing'] = df[
+        'lowercasing'
     ].apply(
         standardizing_text
     )
 
-    # =============================================
     # TOKENIZING
-    # =============================================
-
-    df['Tokenizing'] = df[
-        'Standarizing'
+    df['tokenizing'] = df[
+        'standarizing'
     ].apply(
         tokenizing_text
     )
 
-    # =============================================
     # STOPWORD REMOVAL
-    # =============================================
-
-    df['Removing Stopwords'] = df[
-        'Tokenizing'
+    df['removingstopwords'] = df[
+        'tokenizing'
     ].apply(
         stopword_removal
     )
 
-    # =============================================
     # STEMMING
-    # =============================================
-
-    df['Stemming'] = df[
-        'Removing Stopwords'
+    df['stemming'] = df[
+        'removingstopwords'
     ].apply(
         stemming_text
     )
 
-    # =============================================
     # LIST -> STRING
-    # =============================================
-
-    df['Stemming'] = df[
-        'Stemming'
+    df['stemming'] = df[
+        'stemming'
     ].apply(
-
         lambda x: ' '.join(x)
-
     )
 
-    # =============================================
     # HAPUS DATA KOSONG
-    # =============================================
-
     df = df[
-        df['Stemming'].str.strip() != ''
+        df['stemming'].str.strip() != ''
     ]
 
-    # =============================================
     # RESET INDEX
-    # =============================================
-
     df = df.reset_index(
         drop=True
     )
+
+    return df
 
     return df

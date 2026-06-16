@@ -7,3 +7,5 @@ Sastrawi
 indoNLP
 wordcloud
 matplotlib
+numpy
+google-play-scraper

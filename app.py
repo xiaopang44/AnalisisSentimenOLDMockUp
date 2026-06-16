@@ -8,6 +8,7 @@ import os
 import matplotlib.pyplot as plt
 import requests
 import csv
+from collections import Counter
 
 from io import StringIO
 
@@ -19,12 +20,13 @@ from preprocessing import *
 
 from sklearn.pipeline import Pipeline
 
-from sklearn.svm import SVC
+from sklearn.svm import LinearSVC
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from sklearn.model_selection import (
-    train_test_split
+    train_test_split,
+    GridSearchCV
 )
 
 from sklearn.preprocessing import LabelEncoder
@@ -34,6 +36,7 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
     f1_score,
+    classification_report,
     confusion_matrix
 )
 from wordcloud import WordCloud
@@ -164,9 +167,9 @@ best_f1_global = 0
 
 hasil_testing_global = None
 
-confusion_global = None
-
 wordcloud_global = None
+wordcloud_positif_global = None
+wordcloud_negatif_global = None
 
 hasil_labeling_global = None
 hasil_tampil_labeling_global = []
@@ -232,6 +235,7 @@ def home():
             engine='python'
 
         )
+        df.columns = df.columns.str.strip().str.lower()
 
         dataset_tampil = df.head(
 
@@ -287,6 +291,9 @@ def preprocessing():
             engine='python'
 
         )
+        df.columns = df.columns.str.strip().str.lower()
+        if 'review' not in df.columns:
+            return "Kolom review tidak ditemukan pada dataset"
 
         # =============================================
         # JIKA BUTTON DIKLIK
@@ -464,7 +471,7 @@ def preprocessing():
 
             hasil_csv = os.path.join(
                 app.config['UPLOAD_FOLDER'],
-                'hasil_preprocessing.csv'
+                'datasetAfterPreprocessingFinal.csv'
             )
 
             df.to_csv(
@@ -544,7 +551,7 @@ def pelabelan():
     path_preprocessing = os.path.join(
 
         app.config['UPLOAD_FOLDER'],
-        'hasil_preprocessing.csv'
+        'datasetAfterPreprocessingFinal.csv'
 
     )
 
@@ -558,6 +565,10 @@ def pelabelan():
             sep=';'
 
         )
+        df.columns = df.columns.str.strip().str.lower()
+
+        if 'stemming' not in df.columns:
+            return "Kolom Stemming tidak ditemukan. Jalankan preprocessing terlebih dahulu."
 
         if request.method == 'POST':
 
@@ -567,45 +578,59 @@ def pelabelan():
 
             def hitung_sentimen(text):
 
+                if pd.isna(text):
+                    return pd.Series([0, 'Positif'])
+
+                text = str(text)
+
+                if text.strip() == '':
+                    return pd.Series([0, 'Positif'])
+
                 score = 0
 
-                words = str(text).split()
+                words = text.split()
 
                 for word in words:
 
                     if word in lexicon_pos:
-
                         score += lexicon_pos[word]
 
                     elif word in lexicon_neg:
-
                         score += lexicon_neg[word]
 
-                label = (
+                label = 'Positif' if score >= 0 else 'Negatif'
 
-                    'Positif'
-
-                    if score >= 0
-
-                    else 'Negatif'
-
-                )
-
-                return pd.Series(
-
-                    [score, label]
-
-                )
+                return pd.Series([score, label])
 
             # =====================================
             # PROSES LABELING
             # =====================================
 
             df[['Skor', 'Label']] = df[
-                'Stemming'
+                'stemming'
             ].apply(
                 hitung_sentimen
             )
+
+            # =====================================
+            # JUMLAH SENTIMEN
+            # =====================================
+
+            jumlah_positif = (
+                df['Label'] == 'Positif'
+            ).sum()
+
+            jumlah_negatif = (
+                df['Label'] == 'Negatif'
+            ).sum()
+
+            print("\n" + "="*40)
+            print("HASIL PELABELAN")
+            print("="*40)
+            print(f"Jumlah Positif : {jumlah_positif}")
+            print(f"Jumlah Negatif : {jumlah_negatif}")
+            print(f"Total Data     : {len(df)}")
+            print("="*40)
 
             # =====================================
             # SIMPAN CSV
@@ -615,7 +640,7 @@ def pelabelan():
 
                 app.config['UPLOAD_FOLDER'],
 
-                'hasil_pelabelan.csv'
+                'datasetAfterPreprocessingFinalPelabelan.csv'
 
             )
 
@@ -625,7 +650,8 @@ def pelabelan():
 
                 index=False,
 
-                encoding='utf-8-sig'
+                encoding='utf-8-sig',
+                sep=';'
 
             )
 
@@ -675,204 +701,243 @@ def download_pelabelan():
 # =====================================================
 
 @app.route('/training', methods=['GET', 'POST'])
-
 def training():
 
     global hasil_training_global
-    global data_training_global
     global jumlah_training_global
     global c_training_global
 
     hasil_training = hasil_training_global
 
-    # data_training = data_training_global
+    # =========================================
+    # CEK SUMBER DATASET
+    # =========================================
 
     path_pelabelan = os.path.join(
         app.config['UPLOAD_FOLDER'],
-        'hasil_pelabelan.csv'
+        'datasetAfterPreprocessingFinalPelabelan.csv'
     )
 
     if os.path.exists(path_pelabelan):
 
-        df = pd.read_csv(path_pelabelan)
+        file_training = path_pelabelan
 
-        # =========================================
-        # DEFAULT DATA
-        # =========================================
+    elif csv_path_global and os.path.exists(csv_path_global):
 
-        jumlah = jumlah_training_global
+        file_training = csv_path_global
 
-        c_value = c_training_global
+    else:
 
-        # =========================================
-        # JIKA POST
-        # =========================================
+        return "Dataset belum tersedia"
 
-        if request.method == 'POST':
+    # =========================================
+    # BACA DATASET
+    # =========================================
 
-            jumlah = int(
+    df = pd.read_csv(
+        file_training,
+        sep=';',
+        encoding='utf-8-sig',
+        engine='python'
+    )
 
-                request.form.get('jumlah', 5)
+    # =========================================
+    # SAMAKAN NAMA KOLOM
+    # =========================================
 
+    df.columns = (
+        df.columns
+        .str.strip()
+        .str.lower()
+    )
+
+    # =========================================
+    # CEK KOLOM WAJIB
+    # =========================================
+
+    required_columns = [
+        'stemming',
+        'label'
+    ]
+
+    for col in required_columns:
+
+        if col not in df.columns:
+
+            return (
+                f"Kolom '{col}' tidak ditemukan. "
+                f"Lakukan preprocessing dan pelabelan terlebih dahulu."
             )
 
-            c_value = float(
+    # =========================================
+    # DEFAULT DATA
+    # =========================================
 
-                request.form.get('c_value', 1)
+    jumlah = jumlah_training_global
 
-            )
+    c_value = c_training_global
 
-            # simpan global
-            jumlah_training_global = jumlah
+    # =========================================
+    # JIKA POST
+    # =========================================
 
-            c_training_global = c_value
+    if request.method == 'POST':
 
-        # # =========================================
-        # # TAMPILKAN DATA
-        # # =========================================
+        jumlah = int(
+            request.form.get('jumlah', 5)
+        )
 
-        # data_training = df.head(jumlah).to_dict(
+        c_value = float(
+            request.form.get('c_value', 1)
+        )
 
-        #     orient='records'
+        jumlah_training_global = jumlah
+        c_training_global = c_value
 
-        # )
+        # =====================================
+        # FITUR DAN LABEL
+        # =====================================
 
-        # data_training_global = data_training
+        X = df['stemming']
+        y = df['label']
 
-        # =========================================
-        # START TRAINING
-        # =========================================
+        # =====================================
+        # LABEL ENCODER
+        # =====================================
 
-        if request.method == 'POST':
+        le = LabelEncoder()
 
-            # =====================================
-            # FITUR DAN LABEL
-            # =====================================
+        y = le.fit_transform(y)
 
-            X = df['Stemming']
+        print("Kelas :", le.classes_)
 
-            y = df['Label']
+        # =====================================
+        # SPLIT DATA 80:10:10
+        # =====================================
 
-            # =====================================
-            # LABEL ENCODER
-            # =====================================
+        X_train, x_temp, y_train, y_temp = train_test_split(
 
-            le = LabelEncoder()
+            X,
+            y,
 
-            y = le.fit_transform(y)
+            test_size=0.2,
+            random_state=42,
+            stratify=y
 
-                        # =====================================
-            # SPLIT DATA 70 : 15 : 15
-            # =====================================
+        )
 
-            X_train, x_temp, y_train, y_temp = train_test_split(
+        X_val, X_test, y_val, y_test = train_test_split(
 
-                X,
-                y,
+            x_temp,
+            y_temp,
 
-                test_size=0.3,
-                random_state=42,
-                stratify=y
+            test_size=0.5,
+            random_state=42,
+            stratify=y_temp
 
-            )
+        )
 
-            X_val, X_test, y_val, y_test = train_test_split(
+        print("Training :", len(X_train))
+        print("Validation :", len(X_val))
+        print("Testing :", len(X_test))
 
-                x_temp,
-                y_temp,
+        # =====================================
+        # PIPELINE
+        # =====================================
 
-                test_size=0.5,
-                random_state=42,
-                stratify=y_temp
+        pipeline_svm = Pipeline([
 
-)
+            ('tfidf',
 
-            # =====================================
-            # PIPELINE
-            # =====================================
-
-            pipeline_svm = Pipeline([
-
-                ('tfidf', TfidfVectorizer(
+                TfidfVectorizer(
 
                     norm='l2',
                     sublinear_tf=True,
-                    ngram_range=(1,2),
-                    max_features=10000
+                    ngram_range=(1, 2),
+                    max_features=20000
 
-                )),
+                )
 
-                ('svm', SVC(
+            ),
 
-                    kernel='linear',
+            ('svm',
+
+                LinearSVC(
+
                     C=c_value,
                     class_weight='balanced',
-                    random_state=42
+                    random_state=42,
+                    max_iter=10000
 
-                ))
-
-            ])
-
-            # =====================================
-            # TRAINING
-            # =====================================
-
-            pipeline_svm.fit(
-
-                X_train,
-                y_train
+                )
 
             )
 
-            # =====================================
-            # SAVE MODEL
-            # =====================================
+        ])
 
-            joblib.dump(
+        # =====================================
+        # TRAINING
+        # =====================================
 
-                pipeline_svm,
-                'model_svm_baru.pkl'
+        pipeline_svm.fit(
 
-            )
+            X_train,
+            y_train
 
-                        # =====================================
-            # HASIL TRAINING
-            # =====================================
+        )
 
-            hasil_training = {
+        # =====================================
+        # SAVE MODEL
+        # =====================================
 
-                'c_value': c_value,
+        joblib.dump(
 
-                'jumlah_training': X_train.shape[0],
+            pipeline_svm,
 
-                'nama_model': 'model_svm_baru.pkl'
+            'model_svm_baru.pkl'
 
-            }
+        )
 
-            # =====================================
-            # SIMPAN GLOBAL
-            # =====================================
+        # =====================================
+        # HASIL TRAINING
+        # =====================================
 
-            hasil_training_global = hasil_training
+        hasil_training = {
+
+            'c_value': c_value,
+
+            'jumlah_training': len(X_train),
+
+            'nama_model': 'model_svm_baru.pkl'
+
+        }
+
+        # =====================================
+        # SIMPAN GLOBAL
+        # =====================================
+
+        hasil_training_global = hasil_training
 
     return render_template(
 
-    'training.html',
+        'training.html',
 
-    hasil_training=hasil_training,
+        hasil_training=hasil_training,
 
-    jumlah_training=jumlah_training_global,
+        jumlah_training=jumlah_training_global,
 
-    c_training=c_training_global
+        c_training=c_training_global
 
 )
 
 # =====================================================
 # VALIDATION
 # =====================================================
+# =====================================================
+# VALIDATION
+# =====================================================
 
 @app.route('/validation', methods=['GET', 'POST'])
-
 def validation():
 
     global best_model_global
@@ -882,169 +947,234 @@ def validation():
     global best_f1_global
 
     hasil_validation = hasil_validation_global
-
     best_c = best_c_global
 
-    best_f1 = best_f1_global
+    # =========================================
+    # CEK SUMBER DATASET
+    # =========================================
 
     path_pelabelan = os.path.join(
         app.config['UPLOAD_FOLDER'],
-        'hasil_pelabelan.csv'
+        'datasetAfterPreprocessingFinalPelabelan.csv'
     )
 
     if os.path.exists(path_pelabelan):
 
-        df = pd.read_csv(path_pelabelan)
+        file_training = path_pelabelan
 
-        # =====================================
-        # JIKA BUTTON VALIDATION DIKLIK
-        # =====================================
+    elif csv_path_global and os.path.exists(csv_path_global):
 
-        if request.method == 'POST':
+        file_training = csv_path_global
 
-            hasil_validation = {}
+    else:
 
-            best_c = None
+        return "Dataset belum tersedia"
 
-            best_f1 = 0
+    # =========================================
+    # BACA DATASET
+    # =========================================
 
-            # =====================================
-            # FITUR DAN LABEL
-            # =====================================
+    df = pd.read_csv(
+        file_training,
+        sep=';',
+        encoding='utf-8-sig',
+        engine='python'
+    )
 
-            X = df['Stemming']
+    df.columns = (
+        df.columns
+        .str.strip()
+        .str.lower()
+    )
 
-            y = df['Label']
+    required_columns = [
+        'stemming',
+        'label'
+    ]
 
-            # =====================================
-            # LABEL ENCODER
-            # =====================================
+    for col in required_columns:
 
-            le = LabelEncoder()
+        if col not in df.columns:
 
-            y = le.fit_transform(y)
-
-                        # =====================================
-            # SPLIT DATA 70 : 15 : 15
-            # =====================================
-
-            X_train, x_temp, y_train, y_temp = train_test_split(
-
-                X,
-                y,
-
-                test_size=0.3,
-                random_state=42,
-                stratify=y
-
+            return (
+                f"Kolom '{col}' tidak ditemukan. "
+                f"Lakukan preprocessing dan pelabelan terlebih dahulu."
             )
 
-            X_val, X_test, y_val, y_test = train_test_split(
+    # =========================================
+    # JIKA POST
+    # =========================================
 
-                x_temp,
-                y_temp,
+    if request.method == 'POST':
 
-                test_size=0.5,
-                random_state=42,
-                stratify=y_temp
+        hasil_validation = {}
 
-            )
+        best_f1 = 0
+        best_c = None
 
-            # =====================================
-            # LIST NILAI C
-            # =====================================
+        X = df['stemming']
+        y = df['label']
 
-            daftar_c = [0.1, 1, 10, 100]
+        # =====================================
+        # LABEL ENCODER
+        # =====================================
 
-            # =====================================
-            # VALIDATION
-            # =====================================
+        le = LabelEncoder()
 
-            for c in daftar_c:
+        y = le.fit_transform(y)
 
-                pipeline_svm = Pipeline([
+        print("Kelas :", le.classes_)
 
-                    ('tfidf', TfidfVectorizer(
+        # =====================================
+        # SPLIT 80 : 10 : 10
+        # =====================================
+
+        X_train, x_temp, y_train, y_temp = train_test_split(
+
+            X,
+            y,
+
+            test_size=0.2,
+            random_state=42,
+            stratify=y
+
+        )
+
+        X_val, X_test, y_val, y_test = train_test_split(
+
+            x_temp,
+            y_temp,
+
+            test_size=0.5,
+            random_state=42,
+            stratify=y_temp
+
+        )
+
+        print("Training :", len(X_train))
+        print("Validation :", len(X_val))
+        print("Testing :", len(X_test))
+
+        # =====================================
+        # UJI SETIAP NILAI C
+        # =====================================
+
+        daftar_c = [0.1, 1, 10, 100]
+
+        for c in daftar_c:
+
+            pipeline_svm = Pipeline([
+
+                (
+                    'tfidf',
+
+                    TfidfVectorizer(
 
                         norm='l2',
                         sublinear_tf=True,
-                        ngram_range=(1,2),
-                        max_features=10000
+                        ngram_range=(1, 2),
+                        max_features=20000
 
-                    )),
+                    )
 
-                    ('svm', SVC(
+                ),
 
-                        kernel='linear',
+                (
+                    'svm',
+
+                    LinearSVC(
+
                         C=c,
                         class_weight='balanced',
-                        random_state=42
+                        random_state=42,
+                        max_iter=10000
 
-                    ))
-
-                ])
-
-                # =================================
-                # TRAINING
-                # =================================
-
-                pipeline_svm.fit(
-
-                    X_train,
-                    y_train
+                    )
 
                 )
 
-                # =================================
-                # PREDIKSI VALIDASI
-                # =================================
+            ])
 
-                y_pred = pipeline_svm.predict(
+            # =================================
+            # GRIDSEARCHCV 5-FOLD
+            # =================================
 
-                    X_val
+            grid_search = GridSearchCV(
 
-                )
+                estimator=pipeline_svm,
 
-                # =================================
-                # F1 SCORE
-                # =================================
+                param_grid={
+                    'svm__C': [c]
+                },
 
-                f1 = f1_score(
+                cv=5,
 
-                    y_val,
-                    y_pred,
-                    average='macro'
+                scoring='f1'
 
-                )
+            )
 
-                hasil_validation[c] = round(
+            grid_search.fit(
+                X_train,
+                y_train
+            )
 
-                    f1 * 100,
-                    2
+            # =================================
+            # VALIDATION SET 10%
+            # =================================
 
-                )
+            best_model = (
+                grid_search.best_estimator_
+            )
 
-                # =================================
-                # MODEL TERBAIK
-                # =================================
+            y_pred_val = best_model.predict(
+                X_val
+            )
 
-                if f1 > best_f1:
+            f1_val = f1_score(
 
-                    best_f1 = f1
+                y_val,
+                y_pred_val,
 
-                    best_c = c
+                average='binary'
 
-                    best_model_global = pipeline_svm
+            )
 
-                    best_c_global = c
+            hasil_validation[c] = round(
+                f1_val * 100,
+                2
+            )
 
-            # =====================================
-            # SIMPAN GLOBAL
-            # =====================================
+            print(
+                f"C={c} | Validation F1={f1_val:.4f}"
+            )
 
-            hasil_validation_global = hasil_validation
+            # =================================
+            # MODEL TERBAIK
+            # =================================
 
-            best_f1_global = round(best_f1 * 100, 2)
+            if f1_val > best_f1:
+
+                best_f1 = f1_val
+
+                best_c = c
+
+                best_model_global = best_model
+
+                best_c_global = c
+
+        # =====================================
+        # SIMPAN GLOBAL
+        # =====================================
+
+        hasil_validation_global = hasil_validation
+
+        best_f1_global = round(
+            best_f1 * 100,
+            2
+        )
+
+        print("Best C :", best_c)
+        print("Best Validation F1 :", best_f1_global)
 
     return render_template(
 
@@ -1057,206 +1187,322 @@ def validation():
         best_f1=best_f1_global
 
     )
-
-
-# =====================================================
-# TESTING
-# =====================================================
-
 # =====================================================
 # TESTING
 # =====================================================
 
 @app.route('/testing', methods=['GET', 'POST'])
-
 def testing():
 
     global hasil_testing_global
-    global confusion_global
-    global wordcloud_global
+    global wordcloud_positif_global
+    global wordcloud_negatif_global
 
     hasil_testing = hasil_testing_global
-
-    confusion = confusion_global
-
-    wordcloud_image = wordcloud_global
 
     if request.method == 'POST':
 
         path_pelabelan = os.path.join(
             app.config['UPLOAD_FOLDER'],
-            'hasil_pelabelan.csv'
+            'datasetAfterPreprocessingFinalPelabelan.csv'
         )
 
         if os.path.exists(path_pelabelan):
 
-            df = pd.read_csv(path_pelabelan)
+            file_training = path_pelabelan
 
-            # =====================================
-            # FITUR DAN LABEL
-            # =====================================
+        elif csv_path_global and os.path.exists(csv_path_global):
 
-            X = df['Stemming']
+            file_training = csv_path_global
 
-            y = df['Label']
+        else:
 
-            # =====================================
-            # LABEL ENCODER
-            # =====================================
+            return "Dataset belum tersedia"
 
-            le = LabelEncoder()
+        df = pd.read_csv(
+            file_training,
+            sep=';',
+            encoding='utf-8-sig',
+            engine='python'
+        )
 
-            y = le.fit_transform(y)
+        df.columns = (
+            df.columns
+            .str.strip()
+            .str.lower()
+        )
 
-                        # =====================================
-            # SPLIT DATA 70 : 15 : 15
-            # =====================================
+        required_columns = [
+            'stemming',
+            'label'
+        ]
 
-            X_train, x_temp, y_train, y_temp = train_test_split(
+        for col in required_columns:
 
-                X,
-                y,
+            if col not in df.columns:
 
-                test_size=0.3,
-                random_state=42,
-                stratify=y
+                return (
+                    f"Kolom '{col}' tidak ditemukan. "
+                    f"Lakukan preprocessing dan pelabelan terlebih dahulu."
+                )
 
-            )
+        X = df['stemming']
+        y = df['label']
 
-            X_val, X_test, y_val, y_test = train_test_split(
+        le = LabelEncoder()
 
-                x_temp,
-                y_temp,
+        y = le.fit_transform(y)
 
-                test_size=0.5,
-                random_state=42,
-                stratify=y_temp
+        print("Kelas :", le.classes_)
 
-            )
+        X_train, x_temp, y_train, y_temp = train_test_split(
 
-            # =====================================
-            # CEK MODEL VALIDATION
-            # =====================================
+            X,
+            y,
 
-            if best_model_global is None:
+            test_size=0.2,
+            random_state=42,
+            stratify=y
 
-                return "Silahkan lakukan validation terlebih dahulu"
+        )
 
-            # =====================================
-            # PREDIKSI TESTING
-            # =====================================
+        X_val, X_test, y_val, y_test = train_test_split(
 
-            y_pred = best_model_global.predict(
+            x_temp,
+            y_temp,
 
-                X_test
+            test_size=0.5,
+            random_state=42,
+            stratify=y_temp
 
-            )
+        )
 
-            # =====================================
-            # METRIK
-            # =====================================
+        if best_model_global is None:
 
-            accuracy = accuracy_score(
+            return "Silahkan lakukan validation terlebih dahulu"
 
-                y_test,
-                y_pred
+        y_pred = best_model_global.predict(
+            X_test
+        )
 
-            )
+        # ==================================================
+        # ERROR ANALYSIS
+        # ==================================================
 
-            precision = precision_score(
+        print("\n" + "=" * 80)
+        print("DATA SALAH KLASIFIKASI")
+        print("=" * 80)
 
-                y_test,
-                y_pred,
-                average='macro'
+        label_asli = le.inverse_transform(y_test)
+        label_pred = le.inverse_transform(y_pred)
 
-            )
+        jumlah_error = 0
 
-            recall = recall_score(
+        for ulasan, aktual, prediksi in zip(
+            X_test,
+            label_asli,
+            label_pred
+        ):
 
-                y_test,
-                y_pred,
-                average='macro'
+            if aktual != prediksi:
 
-            )
+                jumlah_error += 1
 
-            f1 = f1_score(
+                print(f"\nERROR KE-{jumlah_error}")
+                print(f"ULASAN    : {ulasan}")
+                print(f"AKTUAL    : {aktual}")
+                print(f"PREDIKSI  : {prediksi}")
+                print("-" * 80)
 
-                y_test,
-                y_pred,
-                average='macro'
+        print(f"\nTOTAL ERROR : {jumlah_error}")
 
-            )
+        accuracy = accuracy_score(
+            y_test,
+            y_pred
+        )
 
-            # =====================================
-            # CONFUSION MATRIX
-            # =====================================
+        precision = precision_score(
+            y_test,
+            y_pred,
+            average='binary'
+        )
 
-            confusion = confusion_matrix(
+        recall = recall_score(
+            y_test,
+            y_pred,
+            average='binary'
+        )
 
-                y_test,
-                y_pred,
-                labels=[0, 1]
+        f1 = f1_score(
+            y_test,
+            y_pred,
+            average='binary'
+        )
 
-            )
+        report = classification_report(
 
-            # =====================================
-            # WORDCLOUD
-            # =====================================
+            y_test,
+            y_pred,
 
-            all_text = ' '.join(
+            target_names=[
+                'Negatif',
+                'Positif'
+            ],
 
-                df['Stemming'].astype(str)
+            output_dict=True
 
-            )
+        )
 
-            wordcloud = WordCloud(
+        cm = confusion_matrix(
+            y_test,
+            y_pred
+        )
 
-                width=1000,
-                height=500,
-                background_color='white'
+        print(cm)
 
-            ).generate(all_text)
+        # ==================================================
+        # WORDCLOUD POSITIF
+        # ==================================================
 
-            wordcloud_path = os.path.join(
+        df_positif = df[
+            df['label'] == 'Positif'
+        ]
 
+        text_positif = ' '.join(
+            df_positif['stemming']
+            .astype(str)
+        )
+
+        wc_positif = WordCloud(
+
+            width=1000,
+            height=500,
+            background_color='white'
+
+        ).generate(text_positif)
+
+        wc_positif.to_file(
+
+            os.path.join(
                 'static',
-                'wordcloud.png'
-
+                'wordcloud_positif.png'
             )
 
-            wordcloud.to_file(
+        )
 
-                wordcloud_path
+        # ==================================================
+        # WORDCLOUD NEGATIF
+        # ==================================================
 
+        df_negatif = df[
+            df['label'] == 'Negatif'
+        ]
+
+        text_negatif = ' '.join(
+            df_negatif['stemming']
+            .astype(str)
+        )
+
+        wc_negatif = WordCloud(
+
+            width=1000,
+            height=500,
+            background_color='white'
+
+        ).generate(text_negatif)
+
+        wc_negatif.to_file(
+
+            os.path.join(
+                'static',
+                'wordcloud_negatif.png'
             )
 
-            # =====================================
-            # HASIL TESTING
-            # =====================================
+        )
 
-            hasil_testing = {
+        # ==================================================
+        # TOP 10 KATA POSITIF
+        # ==================================================
 
-                'accuracy': round(accuracy * 100, 2),
+        kata_positif = ' '.join(
+            df_positif['stemming']
+            .astype(str)
+        ).split()
 
-                'precision': round(precision * 100, 2),
+        top_positif = Counter(
+            kata_positif
+        ).most_common(10)
 
-                'recall': round(recall * 100, 2),
+        print("\n" + "=" * 50)
+        print("TOP 10 KATA SENTIMEN POSITIF")
+        print("=" * 50)
 
-                'f1': round(f1 * 100, 2)
+        for i, (kata, jumlah) in enumerate(
+            top_positif,
+            start=1
+        ):
+            print(
+                f"{i:>2}. {kata:<20} {jumlah}"
+            )
 
-            }
+        # ==================================================
+        # TOP 10 KATA NEGATIF
+        # ==================================================
 
-            # =====================================
-            # SIMPAN GLOBAL
-            # =====================================
+        kata_negatif = ' '.join(
+            df_negatif['stemming']
+            .astype(str)
+        ).split()
 
-            hasil_testing_global = hasil_testing
+        top_negatif = Counter(
+            kata_negatif
+        ).most_common(10)
 
-            confusion_global = confusion
+        print("\n" + "=" * 50)
+        print("TOP 10 KATA SENTIMEN NEGATIF")
+        print("=" * 50)
 
-            wordcloud_global = 'wordcloud.png'
+        for i, (kata, jumlah) in enumerate(
+            top_negatif,
+            start=1
+        ):
+            print(
+                f"{i:>2}. {kata:<20} {jumlah}"
+            )
 
-            wordcloud_image = wordcloud_global
+        hasil_testing = {
+
+            'accuracy': round(
+                accuracy * 100,
+                2
+            ),
+
+            'precision': round(
+                precision * 100,
+                2
+            ),
+
+            'recall': round(
+                recall * 100,
+                2
+            ),
+
+            'f1': round(
+                f1 * 100,
+                2
+            )
+
+        }
+
+        hasil_testing_global = hasil_testing
+
+        wordcloud_positif_global = (
+            'wordcloud_positif.png'
+        )
+
+        wordcloud_negatif_global = (
+            'wordcloud_negatif.png'
+        )
 
     return render_template(
 
@@ -1264,11 +1510,13 @@ def testing():
 
         hasil_testing=hasil_testing,
 
-        confusion=confusion,
-
         best_c=best_c_global,
 
-        wordcloud_image=wordcloud_image
+        wordcloud_positif=
+            wordcloud_positif_global,
+
+        wordcloud_negatif=
+            wordcloud_negatif_global
 
     )
 
@@ -1300,8 +1548,9 @@ def analisis_teks():
         else:
 
             model_path = (
-                'model_svm_terbaik_70.pkl'
+                'model_svm_terbaik_80.pkl'
             )
+        print("MODEL YANG DIPAKAI :", model_path)
 
         model = joblib.load(
             model_path
@@ -1346,16 +1595,12 @@ def analisis_teks():
         prediksi = model.predict(
             [teks_final]
         )[0]
+        print("PREPROCESSING :", teks_final)
+        print("PREDIKSI MENTAH :", prediksi)
 
-        if str(prediksi).lower() in [
-            'positif',
-            '1'
-        ]:
-
+        if prediksi == 1:
             hasil = 'Positif'
-
         else:
-
             hasil = 'Negatif'
 
     return render_template(

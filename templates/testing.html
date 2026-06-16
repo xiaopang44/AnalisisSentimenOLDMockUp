@@ -342,110 +342,41 @@
 
                 </div>
 
-                <br>
-
-                <!-- CONFUSION MATRIX -->
+                <!-- WORDCLOUD POSITIF & NEGATIF -->
 
                 <div class="testing-card">
 
                     <div class="testing-title">
 
-                        📈 Confusion Matrix
+                        ☁ WordCloud Sentimen
 
                     </div>
 
-                    {% if confusion is not none %}
-                    <table border="1" width="50%" cellspacing="0" cellpadding="15" class="confusion-table">
+                    {% if wordcloud_positif and wordcloud_negatif %}
 
-                        <tr align="center">
+                    <div class="wordcloud-container">
 
-                            <th></th>
+                        <!-- POSITIF -->
 
-                            <th>
-                                Pred Positif
-                            </th>
+                        <div class="wordcloud-box">
 
-                            <th>
-                                Pred Negatif
-                            </th>
+                            <h3>Sentimen Positif</h3>
 
-                        </tr>
+                            <img src="{{ url_for('static', filename=wordcloud_positif) }}?{{ range(1,9999) | random }}"
+                                width="100%">
 
-                        <tr align="center">
+                        </div>
 
-                            <th>
-                                Aktual Positif
-                            </th>
+                        <!-- NEGATIF -->
 
-                            <td>
+                        <div class="wordcloud-box">
 
-                                {{ confusion[1][1] }}
+                            <h3>Sentimen Negatif</h3>
 
-                            </td>
+                            <img src="{{ url_for('static', filename=wordcloud_negatif) }}?{{ range(1,9999) | random }}"
+                                width="100%">
 
-                            <td>
-
-                                {{ confusion[1][0] }}
-
-                            </td>
-
-                        </tr>
-
-                        <tr align="center">
-
-                            <th>
-                                Aktual Negatif
-                            </th>
-
-                            <td>
-
-                                {{ confusion[0][1] }}
-
-                            </td>
-
-                            <td>
-
-                                {{ confusion[0][0] }}
-
-                            </td>
-
-                        </tr>
-
-                    </table>
-
-                    {% else %}
-
-                    <div class="testing-placeholder">
-
-                        Confusion Matrix
-                        akan tampil di sini
-
-                    </div>
-
-                    {% endif %}
-
-                </div>
-
-                <br>
-
-                <!-- WORDCLOUD -->
-
-                <!-- WORDCLOUD -->
-
-                <div class="testing-card">
-
-                    <div class="testing-title">
-
-                        ☁ WordCloud
-
-                    </div>
-
-                    {% if wordcloud_image %}
-
-                    <div align="center">
-
-                        <img src="{{ url_for('static', filename=wordcloud_image) }}?{{ range(1,9999) | random }}"
-                            width="80%">
+                        </div>
 
                     </div>
 

@@ -32,12 +32,8 @@ def cleaning_data(text):
     text = re.sub(r'\d+', '', text)
 
     # ganti tanda pemisah menjadi spasi
-    text = re.sub(
-        r'[-_/\\|,;:.*]',
-        ' ',
-        text
-    )
-
+    text = re.sub(r'[-_/\\|,;:.*+]', ' ', text)
+    
     # hapus tanda baca
     text = text.translate(
         str.maketrans(
